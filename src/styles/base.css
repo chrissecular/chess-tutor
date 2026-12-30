@@ -1,0 +1,168 @@
+@import '@fontsource-variable/anybody/wdth-italic.css';
+@import '@fontsource-variable/archivo/wdth.css';
+
+:root {
+  --ink: #17120f;
+  --ink-2: #2a231f;
+  --ink-3: #453b35;
+  --paper: #fff8e6;
+  --paper-2: #f1e6cb;
+  --paper-3: #d9c9a3;
+  --yellow: #ffc800;
+  --blue: #1f3fff;
+  --blue-2: #1730cc;
+  --red: #f2311f;
+  --red-2: #c81f10;
+  --good: #00b871;
+
+  --board-light: #f3efe2;
+  --board-dark: #5876d9;
+
+  --blunder: #ff3b2f;
+  --mistake: #ff8a1f;
+  --inaccuracy: #ffc800;
+
+  --display: 'Anybody Variable', 'Arial Black', sans-serif;
+  --text: 'Archivo Variable', system-ui, sans-serif;
+
+  --slant: -9deg;
+  --snap: cubic-bezier(0.2, 1.3, 0.3, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --bar: 64px;
+  --gutter: clamp(16px, 4vw, 56px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font: 450 1rem/1.5 var(--text);
+  background: var(--room, var(--yellow));
+  color: var(--ink);
+  min-height: 100dvh;
+}
+body:has(.strip) { --strip: 34px; }
+main { overflow-x: clip; }
+body[data-room='title'] { --room: var(--yellow); }
+body[data-room='report'], body[data-room='games'] { --room: var(--paper); }
+body[data-room='review'] { --room: var(--ink); color: var(--paper); }
+body[data-room='openings'], body[data-room='lesson'] { --room: var(--blue); color: var(--paper); }
+body[data-room='rematch'] { --room: var(--red); color: var(--paper); }
+
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: inherit; }
+h1, h2, h3 { font-size: inherit; font-weight: inherit; text-wrap: balance; }
+p { text-wrap: pretty; }
+ul, ol { list-style: none; padding: 0; }
+svg { display: block; }
+
+:focus-visible {
+  outline: 3px solid var(--focus, var(--ink));
+  outline-offset: 3px;
+}
+body[data-room='review'], body[data-room='openings'], body[data-room='lesson'], body[data-room='rematch'] {
+  --focus: var(--yellow);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Big type. Width is the expressive axis: 50 is a punch, 150 is a shout. */
+.display {
+  font-family: var(--display);
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 78%;
+  line-height: 0.88;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+
+/* Slabs lean. Their content counter-leans back upright. */
+.slab {
+  position: relative;
+  isolation: isolate;
+}
+.slab::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--slab, var(--ink));
+  transform: skewX(var(--slant));
+}
+
+.btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 48px;
+  padding: 0.55em 1.5em;
+  font-family: var(--display);
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 90%;
+  font-size: 1.02rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--btn-text, var(--paper));
+  transition: transform 0.25s var(--snap);
+}
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--btn, var(--ink));
+  transform: skewX(var(--slant));
+  transition: transform 0.3s var(--snap), background 0.15s;
+}
+.btn:hover:not(:disabled)::before { transform: skewX(-16deg) scaleX(1.05); }
+.btn:active:not(:disabled) { transform: scale(0.95); }
+.btn:disabled { opacity: 0.45; }
+.btn.yellow { --btn: var(--yellow); --btn-text: var(--ink); }
+.btn.red { --btn: var(--red); }
+.btn.paper { --btn: var(--paper); --btn-text: var(--ink); }
+.btn.ghost { --btn: transparent; --btn-text: currentColor; }
+.btn.ghost::before { box-shadow: inset 0 0 0 2.5px currentColor; }
+.btn.small { min-height: 40px; font-size: 0.86rem; padding: 0.4em 1.1em; }
+
+.halftone {
+  background-image: radial-gradient(circle, currentColor 32%, transparent 34%);
+  background-size: 12px 12px;
+}
+
+.room {
+  padding: calc(var(--bar) + var(--strip, 0px) + 32px) var(--gutter) 96px;
+  max-width: 1520px;
+  margin-inline: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

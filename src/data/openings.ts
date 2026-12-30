@@ -446,7 +446,7 @@ Nc3 | Defend and develop. Let Black use up time.
 Bb4 | Pinning the defender, so e4 is loose again.
 Be2 | Give up the pawn. Castling and the open lines matter more.
 Qxe4 | Black takes the bait.
-Nb5 | Now c7 falls, with a fork of king and rook. The queen is offside.`,
+Nb5 | Now you threaten Nxc7+, forking king and rook. Black’s queen is too far away to help.`,
         'For one pawn you get a huge lead in development and a real threat on c7. Castle next and hunt the queen.',
       ),
     ],
@@ -508,8 +508,8 @@ O-O | Your king is safe and your rook already looks at f4.
 Be7 | Black hurries to castle.
 Bxd5 | Trade the defender.
 Qxd5 | Black’s queen comes out early.
-Nc3 | Develop with a threat to the queen.`,
-        'You win back the f4 pawn and your pieces come out with tempo.',
+d4 | Open your bishop onto f4 and take the centre. Nc3 comes next, hitting the queen.`,
+        'You will win back the f4 pawn, and Nc3 will gain time on the queen.',
       ),
       line(
         'declined',
@@ -528,7 +528,7 @@ d4 | Take over the centre and hit the bishop.
 exd4 | Black trades.
 cxd4 | Now you have the pawn centre everyone dreams of.
 Bb4+ | Black checks.
-Nc3 | Block and develop.`,
+Bd2 | Block with the bishop. Nc3 looks natural, but then ...Nxe4 wins a pawn.`,
         'A big, mobile centre. Bd3 and castling come next, then push e5.',
       ),
     ],
@@ -642,7 +642,7 @@ d5 | Challenge it immediately.
 exd5 | White nearly always takes.
 Qxd5 | Take back. The queen is early, but you know where it’s going.
 Nc3 | White gains a move by attacking it.
-Qa5 | The safe square. It also pins the knight if d-pawns move.
+Qa5 | The safe square. Once White’s d-pawn moves, it pins that knight too.
 d4 | White takes the centre.
 Nf6 | Develop and guard d5.
 Nf3 | White develops.
@@ -693,7 +693,7 @@ Be3 | White protects d4.
 Bxf3 | Remove a defender of d4.
 Bxf3 | White recaptures.
 Nxd4 | And take the pawn. It was only half protected.`,
-        'A sharp game with opposite-side kings. You are up a pawn, so stay alert and trade when you can.',
+        'A sharp game with kings on opposite sides. White gets some activity for the pawn, so stay alert.',
       ),
     ],
   },
@@ -838,7 +838,7 @@ Bg5 | White pins the knight.
 Be7 | Break the pin.
 e5 | White kicks the knight.
 Nfd7 | Step back and offer to trade bishops.
-Bxe7 | White trades your bad-square bishop for theirs.
+Bxe7 | The dark-squared bishops come off.
 Qxe7 | The queen takes a good post.
 f4 | White supports e5.
 O-O | King safe first.

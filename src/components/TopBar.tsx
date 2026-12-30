@@ -1,0 +1,102 @@
+import { go, href, type Room } from '../router'
+import { useStore } from '../store'
+import './topbar.css'
+
+const TABS: { room: Room; also?: Room; label: string; to: string }[] = [
+  { room: 'report', label: 'Report', to: href.report },
+  { room: 'games', also: 'review', label: 'Games', to: href.games },
+  { room: 'openings', also: 'lesson', label: 'Openings', to: href.openings },
+  { room: 'rematch', label: 'Rematch', to: href.rematch() },
+]
+
+export function TopBar({ room }: { room: Room }) {
+  const { profile, soundOn, toggleSound, signOut } = useStore()
+  if (room === 'title') return null
+  return (
+    <header className="topbar">
+      <a className="logo display" href={href.title} aria-label="Chess Tutor, home">
+        Chess<b>Tutor</b>
+      </a>
+      <nav aria-label="Main">
+        {TABS.map((t) => (
+          <a
+            key={t.room}
+            className="tab display"
+            href={t.to}
+            aria-current={room === t.room || room === t.also ? 'page' : undefined}
+          >
+            {t.label}
+          </a>
+        ))}
+      </nav>
+      <div className="corner">
+        <button
+          type="button"
+          className="mute"
+          aria-pressed={soundOn}
+          aria-label="Sound"
+          title={soundOn ? 'Sound on' : 'Sound off'}
+          onClick={toggleSound}
+        >
+          <svg viewBox="0 0 24 24" width="22" aria-hidden>
+            <path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor" />
+            {soundOn ? (
+              <path d="M16 8q3 4 0 8M19 5q5.500 7 0 14" fill="none" stroke="currentColor" strokeWidth="2.200" />
+            ) : (
+              <path d="m16.500 9 5.500 6m0-6-5.500 6" fill="none" stroke="currentColor" strokeWidth="2.200" />
+            )}
+          </svg>
+        </button>
+        {profile && (
+          <button
+            type="button"
+            className="who"
+            onClick={() => {
+              signOut()
+              go(href.title)
+            }}
+            title="Switch player"
+          >
+            {profile.avatar && <img src={profile.avatar} alt="" width="34" height="34" />}
+            <span>{profile.username}</span>
+            <small>Switch player</small>
+          </button>
+        )}
+      </div>
+    </header>
+  )
+}
+
+/** A strip under the bar while games download or get checked. */
+export function WorkStrip({ room }: { room: Room }) {
+  const { loading, months, scan, error, stopScan, games } = useStore()
+  if (room === 'title') return null
+  const checking = scan.running && scan.total > 0
+  const progress = checking ? (scan.done + scan.current) / scan.total : months.total ? months.done / months.total : 0
+  if (error) {
+    return (
+      <div className="strip" data-tone="error" role="alert">
+        <span>{error}</span>
+        <button type="button" onClick={() => useStore.setState({ error: null })}>
+          Dismiss
+        </button>
+      </div>
+    )
+  }
+  if (!checking && loading !== 'games') return null
+  return (
+    <div className="strip" role="status">
+      <i style={{ transform: `scaleX(${progress})` }} />
+      <span>
+        {checking
+          ? `Checking game ${scan.done + 1} of ${scan.total}`
+          : `Fetching your games: ${games.length.toLocaleString()} so far`}
+      </span>
+      {checking && (
+        <button type="button" onClick={stopScan}>
+          Stop
+        </button>
+      )}
+    </div>
+  )
+}

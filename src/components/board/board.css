@@ -1,0 +1,130 @@
+.board-frame {
+  background: var(--ink);
+  padding: clamp(6px, 1.1%, 12px);
+  box-shadow: 0 0 0 3px var(--frame, var(--ink-3));
+}
+.board {
+  position: relative;
+  aspect-ratio: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  container-type: inline-size;
+}
+.board[data-play] { touch-action: none; }
+
+.squares {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+
+  & > * {
+    position: relative;
+    background: var(--board-light);
+    color: var(--board-dark);
+    display: block;
+    min-width: 0;
+    transition: background-color 0.12s;
+  }
+  & > [data-dark] { background: var(--board-dark); color: var(--board-light); }
+  & > button { cursor: default; }
+  & > button:focus-visible { outline: 0.6cqw solid var(--ink); outline-offset: -0.6cqw; z-index: 1; }
+
+  & > [data-last] { background: color-mix(in oklab, var(--last) 62%, var(--board-light)); color: var(--ink); }
+  & > [data-last][data-dark] { background: color-mix(in oklab, var(--last) 78%, var(--board-dark)); }
+  & > [data-selected] { background: var(--yellow); color: var(--ink); }
+  & > [data-check] { background: radial-gradient(circle, var(--blunder) 25%, color-mix(in oklab, var(--blunder) 30%, var(--board-light)) 75%); }
+  & > [data-check][data-dark] { background: radial-gradient(circle, var(--blunder) 25%, color-mix(in oklab, var(--blunder) 40%, var(--board-dark)) 75%); }
+
+  & > [data-target] { cursor: pointer; }
+  & > [data-target]::after {
+    content: '';
+    position: absolute;
+    inset: 36%;
+    background: var(--ink);
+    opacity: 0.55;
+    transform: rotate(45deg);
+  }
+  & > [data-target='take']::after {
+    inset: 5%;
+    background: none;
+    box-shadow: inset 0 0 0 0.9cqw var(--ink);
+    transform: none;
+  }
+  & > [data-target]:hover { background: var(--yellow); }
+}
+
+.board { --last: var(--yellow); }
+.board[data-tone='good'] { --last: var(--good); }
+.board[data-tone='inaccuracy'] { --last: var(--inaccuracy); }
+.board[data-tone='mistake'] { --last: var(--mistake); }
+.board[data-tone='blunder'] { --last: var(--blunder); }
+
+.rank, .file {
+  position: absolute;
+  font: 700 2.1cqw/1 var(--text);
+  pointer-events: none;
+}
+.rank { top: 0.7cqw; left: 0.8cqw; }
+.file { bottom: 0.7cqw; right: 0.8cqw; }
+
+.pieces, .arrows, .board-fx { position: absolute; pointer-events: none; }
+.pieces { inset: 0; }
+.piece {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  padding: 0.35%;
+  will-change: transform;
+}
+.piece[data-dragging] { filter: drop-shadow(0 1.6cqw 0 rgb(23 18 15 / 0.35)); }
+
+.arrows {
+  inset: 0;
+  z-index: 6;
+  overflow: visible;
+  & path { fill: var(--good); stroke: var(--ink); stroke-width: 0.055; stroke-linejoin: round; paint-order: stroke; }
+  & [data-kind='danger'] path { fill: var(--blunder); }
+  & [data-kind='hint'] path { fill: var(--yellow); }
+}
+.board-fx { inset: -20%; width: 140%; height: 140%; z-index: 8; }
+
+.stamp {
+  position: absolute;
+  z-index: 7;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  height: 6.4cqw;
+  min-width: 6.4cqw;
+  padding: 0 1.1cqw;
+  font-size: 4.4cqw;
+  background: var(--blunder);
+  color: var(--paper);
+  box-shadow: 0 0 0 0.55cqw var(--ink);
+  pointer-events: none;
+}
+.stamp[data-tone='mistake'] { background: var(--mistake); color: var(--ink); }
+.stamp[data-tone='inaccuracy'] { background: var(--inaccuracy); color: var(--ink); }
+.stamp[data-tone='good'] { background: var(--good); color: var(--ink); }
+
+.promote {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 20%);
+  justify-content: center;
+  align-content: center;
+  gap: 2%;
+  background: rgb(23 18 15 / 0.72);
+  & button { aspect-ratio: 1; background: var(--yellow); transition: scale 0.2s var(--snap); }
+  & button:hover, & button:focus-visible { scale: 1.12; }
+}
+
+.board.mini { container-type: normal; }
+.checker {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(var(--board-dark) 25%, var(--board-light) 0 50%, var(--board-dark) 0 75%, var(--board-light) 0) 0 0 / 25% 25%;
+}

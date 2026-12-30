@@ -32,12 +32,11 @@ export const CLASS_MARK: Record<MoveClass, string> = {
 
 export const isBad = (cls: MoveClass) => cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder'
 
-/** "a knight", "two pawns' worth", for a net gain in pawns. */
+/** A net gain in pawns, in words. It's a total, so it never claims to be one exact piece. */
 function worth(material: number): string {
-  if (material >= 9) return 'a queen'
-  if (material >= 7) return `${material} points of material`
-  if (material >= 5) return 'a rook'
-  if (material >= 3) return 'a piece'
+  if (material >= 9) return 'material worth a queen'
+  if (material >= 5) return 'material worth a rook'
+  if (material >= 3) return 'material worth a piece'
   return material >= 2 ? 'two pawns' : 'a pawn'
 }
 
@@ -96,7 +95,7 @@ export function explain(move: MoveReview, who = 'You'): Explanation | null {
     case 'bad-trade':
       return {
         title: 'Bad trade',
-        body: `${move.san} grabs something, but ${reply} takes back and ${who.toLowerCase() === 'you' ? 'you come' : `${who} comes`} out behind by about ${worth(m.material ?? 3)}.`,
+        body: `${move.san} grabs something, but ${reply} takes back and ${who.toLowerCase() === 'you' ? 'you come' : `${who} comes`} out behind, by ${worth(m.material ?? 3)}.`,
         habit: 'Count the whole exchange before you start it: takes, takes, takes, then who is ahead?',
       }
     case 'missed-capture':
@@ -120,13 +119,13 @@ export function explain(move: MoveReview, who = 'You'): Explanation | null {
     case 'allowed-tactic':
       return {
         title: 'Allowed a tactic',
-        body: `${reply} starts a sequence that wins ${worth(m.material ?? 3)}: ${line(move.reply)}. ${best} avoided it.`,
+        body: `${reply} starts a sequence that wins ${worth(m.material ?? 3)}: ${line(move.reply, 6)}. ${best} avoided it.`,
         habit: 'Play out the checks and captures against you before committing.',
       }
     case 'missed-tactic':
       return {
         title: 'Missed a tactic',
-        body: `${best} wins ${worth(m.material ?? 3)} by force: ${line(move.bestLine)}.`,
+        body: `${best} wins ${worth(m.material ?? 3)} by force: ${line(move.bestLine, 6)}.`,
         habit: 'When the position gets sharp, look at checks, captures and threats, in that order.',
       }
     case 'king-stuck':
@@ -155,7 +154,7 @@ export function explain(move: MoveReview, who = 'You'): Explanation | null {
   }
 }
 
-const line = (sans: string[]) => sans.slice(0, 4).join(' ')
+const line = (sans: string[], plies = 4) => sans.slice(0, plies).join(' ')
 
 export interface LeakInfo {
   title: string

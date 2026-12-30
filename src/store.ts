@@ -1,0 +1,229 @@
+import { create } from 'zustand'
+import { analyseGame } from './lib/analyse'
+import { loadBook } from './lib/book'
+import { ChessComError, fetchArchives, fetchMonth, fetchProfile, type Profile } from './lib/chesscom'
+import * as db from './lib/db'
+import { EnginePool, workerTransport } from './lib/engine'
+import { setSoundEnabled } from './lib/sound'
+import type { Analysis, Game } from './lib/types'
+
+/** How many recent games get checked without being asked. The rest are one click away. */
+export const FIRST_BATCH = 20
+
+interface Scan {
+  running: boolean
+  /** Games finished and planned in this run. */
+  done: number
+  total: number
+  /** Progress through the current game, 0-1. */
+  current: number
+}
+
+interface State {
+  profile: Profile | null
+  games: Game[]
+  analyses: ReadonlyMap<string, Analysis>
+  loading: 'idle' | 'profile' | 'games'
+  /** Months fetched / months that exist, while games stream in. */
+  months: { done: number; total: number }
+  error: string | null
+  scan: Scan
+  soundOn: boolean
+
+  signIn(username: string): Promise<boolean>
+  signOut(): void
+  /** Checks up to `count` unchecked games, newest first. */
+  startScan(count: number): Promise<void>
+  stopScan(): void
+  /** Checks one game right now, ahead of any running scan. */
+  analyseNow(id: string, onProgress: (p: number) => void, signal: AbortSignal): Promise<Analysis>
+  toggleSound(): void
+}
+
+const PROFILE_KEY = 'chess-tutor:profile'
+const SOUND_KEY = 'chess-tutor:sound'
+
+const read = <T>(key: string, fallback: T): T => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '') as T
+  } catch {
+    return fallback
+  }
+}
+
+let pool: EnginePool | undefined
+const cores = () => Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))
+const enginePool = () => (pool ??= new EnginePool(cores(), workerTransport))
+
+let session = new AbortController()
+let scanning: AbortController | undefined
+
+const newestFirst = (games: Game[]) => games.toSorted((a, b) => b.end - a.end)
+
+export const useStore = create<State>()((set, get) => {
+  const addAnalysis = async (analysis: Analysis) => {
+    await db.saveAnalysis(analysis).catch(() => {})
+    if (get().profile?.username.toLowerCase() !== analysis.user) return
+    set({ analyses: new Map(get().analyses).set(analysis.id, analysis) })
+  }
+
+  /** Newest months first, one request at a time, as chess.com asks. */
+  const loadGames = async (user: string, signal: AbortSignal) => {
+    const urls = await fetchArchives(user, signal)
+    set({ months: { done: 0, total: urls.length } })
+    const thisMonth = new Date().toISOString().slice(0, 7).replace('-', '/')
+    for (const [i, url] of urls.entries()) {
+      if (!(await db.monthIsSaved(user, url).catch(() => false))) {
+        const month = await fetchMonth(url, user, signal)
+        signal.throwIfAborted()
+        await db.saveMonth(user, url, month, !url.endsWith(thisMonth)).catch(() => {})
+        const known = new Map(get().games.map((g) => [g.id, g]))
+        for (const g of month) known.set(g.id, g)
+        set({ games: newestFirst([...known.values()]) })
+      }
+      signal.throwIfAborted()
+      set({ months: { done: i + 1, total: urls.length } })
+      // Enough on the table to start checking while older months arrive.
+      if (get().games.length >= FIRST_BATCH) autoScan()
+    }
+    autoScan()
+  }
+
+  const autoScan = () => {
+    const { scan, analyses, startScan } = get()
+    if (!scan.running && analyses.size < FIRST_BATCH) void startScan(FIRST_BATCH - analyses.size)
+  }
+
+  return {
+    profile: read<Profile | null>(PROFILE_KEY, null),
+    games: [],
+    analyses: new Map(),
+    loading: 'idle',
+    months: { done: 0, total: 0 },
+    error: null,
+    scan: { running: false, done: 0, total: 0, current: 0 },
+    soundOn: read(SOUND_KEY, true),
+
+    async signIn(username) {
+      session.abort()
+      scanning?.abort()
+      session = new AbortController()
+      const { signal } = session
+      const remembered = get().profile
+      set({ loading: 'profile', error: null })
+      try {
+        let profile: Profile
+        try {
+          profile = await fetchProfile(username, signal)
+        } catch (error) {
+          // Offline is fine if we already know this player: show what's saved.
+          const known = remembered?.username.toLowerCase() === username.trim().toLowerCase() ? remembered : null
+          if (!known || (error instanceof ChessComError && error.kind === 'not-found')) throw error
+          profile = known
+        }
+        const user = profile.username.toLowerCase()
+        const [games, analyses] = await Promise.all([
+          db.loadGames(user).catch(() => []),
+          db.loadAnalyses(user).catch(() => []),
+        ])
+        signal.throwIfAborted()
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
+        set({
+          profile,
+          games: newestFirst(games),
+          analyses: new Map(analyses.map((a) => [a.id, a])),
+          loading: 'games',
+          months: { done: 0, total: 0 },
+        })
+        loadGames(user, signal).then(
+          () => set({ loading: 'idle' }),
+          (error) => {
+            if (signal.aborted) return
+            set({ loading: 'idle', error: message(error) })
+            autoScan()
+          },
+        )
+        return true
+      } catch (error) {
+        if (!signal.aborted) set({ loading: 'idle', error: message(error) })
+        return false
+      }
+    },
+
+    signOut() {
+      session.abort()
+      scanning?.abort()
+      localStorage.removeItem(PROFILE_KEY)
+      set({ profile: null, games: [], analyses: new Map(), loading: 'idle', error: null })
+    },
+
+    async startScan(count) {
+      if (get().scan.running) return
+      const abort = (scanning = new AbortController())
+      set({ scan: { running: true, done: 0, total: 0, current: 0 } })
+      const failed = new Set<string>()
+      try {
+        const book = await loadBook()
+        for (let done = 0; done < count; done++) {
+          const { games, analyses } = get()
+          const waiting = games.filter((g) => !analyses.has(g.id) && !failed.has(g.id))
+          const game = waiting[0]
+          if (!game) break
+          const total = Math.min(count, done + waiting.length)
+          set({ scan: { running: true, done, total, current: 0 } })
+          try {
+            const analysis = await analyseGame(game, enginePool(), book, {
+              signal: abort.signal,
+              onProgress: (current) => {
+                if (!abort.signal.aborted) set({ scan: { running: true, done, total, current } })
+              },
+            })
+            await addAnalysis(analysis)
+          } catch (error) {
+            if (abort.signal.aborted) throw error
+            // One unreadable game shouldn't end the run.
+            failed.add(game.id)
+          }
+        }
+      } catch (error) {
+        if (!abort.signal.aborted) set({ error: message(error) })
+      } finally {
+        if (scanning === abort) set({ scan: { running: false, done: 0, total: 0, current: 0 } })
+      }
+    },
+
+    stopScan: () => scanning?.abort(),
+
+    async analyseNow(id, onProgress, signal) {
+      const ready = get().analyses.get(id)
+      if (ready) return ready
+      const game = get().games.find((g) => g.id === id)
+      if (!game) throw new Error('That game is not loaded.')
+      const resume = get().scan.running ? get().scan.total - get().scan.done : 0
+      scanning?.abort()
+      try {
+        const analysis = await analyseGame(game, enginePool(), await loadBook(), { signal, onProgress })
+        await addAnalysis(analysis)
+        return analysis
+      } finally {
+        if (resume) void get().startScan(resume)
+      }
+    },
+
+    toggleSound() {
+      const soundOn = !get().soundOn
+      localStorage.setItem(SOUND_KEY, JSON.stringify(soundOn))
+      setSoundEnabled(soundOn)
+      set({ soundOn })
+    },
+  }
+})
+
+setSoundEnabled(useStore.getState().soundOn)
+
+/** A second engine for live questions, so the background scan never makes you wait. */
+let live: EnginePool | undefined
+export const liveEngine = () => (live ??= new EnginePool(1, workerTransport))
+
+const message = (error: unknown) =>
+  error instanceof ChessComError ? error.message : 'Something went wrong loading your games. Try again.'

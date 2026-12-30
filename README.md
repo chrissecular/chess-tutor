@@ -1,0 +1,61 @@
+# Chess Tutor
+
+Type in your chess.com username. Chess Tutor pulls in your games, replays them with Stockfish, works out which habits are costing you the most, and drills you on the exact positions you got wrong. It also teaches openings, move by move.
+
+It's styled like a fighting game, because losing a rook should feel like it.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+Then open the address it prints.
+
+## What's in it
+
+| Room | What it does |
+| --- | --- |
+| **Report** | Names your costliest habit, then breaks down mistakes by type, game phase, time spent and opening |
+| **Games** | Every game you've played. Open one to watch it back with win chance as health bars and a coach explaining each mistake. Drag a piece at any point to try your own idea |
+| **Openings** | 12 openings, 36 lines, and a reason for every move. Learn a line, play it from memory, then play it out against Stockfish |
+| **Rematch** | Your own mistakes as puzzles. Solved ones come back after 1, 3, 7, 21 and 60 days |
+
+Your 20 newest games are checked automatically. The Report and Games rooms have a button to check more.
+
+## How it decides what went wrong
+
+1. Every position gets a quick Stockfish search. Anything that looks like a mistake is searched again, deeper.
+2. Scores become win chances, so dropping a pawn counts for more in an equal game than in a won one.
+3. Losing 5, 10 or 15 points of win chance makes a move an inaccuracy, a mistake or a blunder.
+4. Each one is matched to a cause: a hung piece, a missed fork, a bad trade, a lost defender and so on. See `src/lib/tactics.ts`.
+
+Causes are worked out by rules, so now and then one will be labelled oddly. The engine's best move and the size of the drop don't depend on the label.
+
+## Privacy
+
+There's no server and no account. Games come straight from chess.com's public API to your browser, the engine runs on your computer, and everything is saved in that browser.
+
+## Working on it
+
+```bash
+npm test                   # unit tests, plus the full analysis pipeline on real Stockfish
+npm run typecheck
+npm run build              # static site in dist/
+npm run verify:openings    # plays every lesson line through Stockfish
+npm run book               # rebuilds the opening name database
+```
+
+The games in `tests/fixtures` are synthetic. `scripts/make-fixture.mjs` generates them.
+
+## Credits
+
+- [Stockfish](https://stockfishchess.org), through [stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL-3.0). It's installed from npm, not stored in this repository
+- Opening names from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0)
+- Win chance and accuracy formulas published by [Lichess](https://lichess.org/page/accuracy)
+- Move rules by [chess.js](https://github.com/jhlywa/chess.js)
+
+Not affiliated with chess.com.

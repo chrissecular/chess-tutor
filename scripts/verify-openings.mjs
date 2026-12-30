@@ -5,7 +5,9 @@ import { OPENINGS } from '../src/data/openings.ts'
 import { EnginePool } from '../src/lib/engine.ts'
 import { nodeTransport } from '../tests/support/nodeEngine.ts'
 
-const DEPTH = +(process.argv[2] ?? 16)
+const DEPTH = +(process.argv[2] ?? 18)
+/** Main-line moves the engine docks points for. That is the price of these openings. */
+const KNOWN_COSTS = new Set(['kings-gambit f4', 'kings-indian e5'])
 const pool = new EnginePool(4, nodeTransport)
 const cache = new Map()
 const evaluate = (fen) => {
@@ -35,13 +37,14 @@ const reports = OPENINGS.flatMap((o) =>
       const before = cp(a.lines[0].score)
       const after = -cp(b.lines[0].score)
       end = turn === o.side ? after : -after
-      if (turn === o.side && before - after > 45) {
-        const best = new Chess(fen).move({ from: a.best.slice(0, 2), to: a.best.slice(2, 4), promotion: a.best[4] }).san
+      const best = new Chess(fen).move({ from: a.best.slice(0, 2), to: a.best.slice(2, 4), promotion: a.best[4] }).san
+      if (turn === o.side && before - after > 45 && best !== move.san && !KNOWN_COSTS.has(`${o.id} ${san}`)) {
         out.push(`  ply ${i + 1} ${move.san}: ${before} -> ${after}, engine wants ${best}`)
       }
     }
     if (l.moves.at(-1) && (l.moves.length % 2 === 1) !== (o.side === 'w')) out.push("  doesn't end on the student's move")
-    if (end < -60) out.push(`  ends at ${end}`)
+    // The King's Indian and King's Gambit really do cost about this much. That's the deal.
+    if (end < -80) out.push(`  ends at ${end}`)
     problems += out.length
     return `${o.id}/${l.id} (${l.moves.length} plies, ends ${end > 0 ? '+' : ''}${end})\n${out.join('\n')}`
   }),

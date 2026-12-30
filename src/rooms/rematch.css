@@ -1,0 +1,42 @@
+@import './lesson.css';
+
+.rematch { display: grid; gap: 22px; padding-top: calc(var(--bar) + var(--strip, 0px) + 22px); padding-bottom: 40px; }
+.rematch .segments { --seg: var(--ink); }
+.rematch-grid {
+  display: grid;
+  grid-template-columns: minmax(0, min(56%, calc(100dvh - var(--strip, 0px) - 190px))) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+.rematch-side { display: grid; gap: 28px; }
+.streak {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  & strong {
+    font-size: clamp(7rem, 15vw, 14rem);
+    line-height: 0.74;
+    font-stretch: 58%;
+    color: var(--yellow);
+    animation: streak 0.45s var(--snap);
+  }
+  & span { font-weight: 750; font-size: 1.3rem; line-height: 1.15; }
+  & small { display: block; font-size: 1rem; font-weight: 600; }
+  & em { margin-left: auto; font-style: normal; font-weight: 650; }
+}
+@keyframes streak { from { transform: scale(1.7) rotate(-8deg); } }
+.rematch .note { min-height: 300px; }
+.rematch .note h2 { font-size: clamp(2.6rem, 5.4vw, 5rem); }
+.tip-line { border-left: 4px solid var(--yellow); padding-left: 14px; font-weight: 650; }
+
+@media (max-width: 900px) {
+  .rematch { padding-bottom: 100px; gap: 14px; }
+  .rematch > *, .rematch-side > * { min-width: 0; }
+  .rematch-grid, .rematch-side { gap: 14px; min-width: 0; }
+  .streak { align-items: center; }
+  .rematch-grid { grid-template-columns: minmax(0, 1fr); }
+  .rematch .note { min-height: 0; }
+  .streak strong { font-size: 3rem; }
+  .streak small { display: none; }
+  .rematch .note h2 { font-size: 2.4rem; }
+}

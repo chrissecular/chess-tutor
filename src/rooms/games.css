@@ -1,0 +1,52 @@
+.games { display: grid; gap: 28px; justify-items: start; }
+.games header { display: grid; gap: 14px; }
+.games header h1 { font-size: clamp(3rem, 8vw, 7rem); }
+.games-tools { display: flex; flex-wrap: wrap; gap: 16px 28px; justify-content: space-between; width: 100%; }
+.game-list { width: 100%; display: grid; gap: 8px; }
+.game-list a {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 5.4rem minmax(0, 1fr) minmax(0, 1.3fr) 130px 9.5rem;
+  gap: 6px 26px;
+  align-items: center;
+  min-height: 74px;
+  padding: 10px 36px 10px 30px;
+  text-decoration: none;
+  transition: transform 0.3s var(--snap);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--paper-2);
+    transform: skewX(var(--slant));
+    transition: background-color 0.12s;
+  }
+  &:hover { transform: translateX(10px); }
+  &:hover::before { background: var(--yellow); }
+  & strong { display: block; font-weight: 750; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & small { font-size: 0.92rem; font-weight: 550; }
+  & span > span { font-size: 0.94rem; color: #5d4f43; }
+  &:hover span > span { color: var(--ink); }
+}
+.result { font-size: 1.9rem; font-stretch: 60%; }
+[data-result='loss'] .result { color: var(--red-2); }
+[data-result='win'] .result { color: #007a4b; }
+.spark {
+  height: 40px;
+  width: 100%;
+  overflow: visible;
+  & line { stroke: var(--paper-3); vector-effect: non-scaling-stroke; }
+  & path { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+}
+.verdict-cell { text-align: right; }
+
+@media (max-width: 860px) {
+  .game-list a { grid-template-columns: 3.4rem minmax(0, 1fr) auto; gap: 4px 14px; padding: 12px 22px; }
+  .game-list small { display: none; }
+  .game-list .which { grid-column: 2; }
+  .game-list .result { grid-row: 1 / 3; font-size: 1.5rem; }
+  .game-list .spark { display: none; }
+  .game-list .verdict-cell { grid-row: 1 / 3; grid-column: 3; max-width: 7rem; }
+}
