@@ -122,7 +122,9 @@ interface Detour {
   shots: Shot[]
   at: number
   auto: boolean
-  /** Your win chance after your own experiment, once the engine has looked. */
+  /** What a played-out line is showing. */
+  about?: string
+  /** Your win chance here. For your own experiments it arrives once the engine has looked. */
   chance?: number
   best?: string
   bestSan?: string
@@ -209,7 +211,7 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
     return () => removeEventListener('keydown', onKey)
   }, [ply, seek, nextMistake])
 
-  const showLine = (title: string, from: string, sans: string[]) => {
+  const showLine = (title: string, about: string, chance: number, from: string, sans: string[]) => {
     setPlaying(false)
     const chess = new Chess(from)
     const shots: Shot[] = [{ fen: from, last: null }]
@@ -217,7 +219,7 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
       const m = chess.move(san)
       shots.push({ fen: chess.fen(), last: { from: m.from, to: m.to } })
     }
-    setDetour({ title, shots, at: 0, auto: true })
+    setDetour({ title, about, chance, shots, at: 0, auto: true })
   }
 
   const shot = detour?.shots[detour.at]
@@ -249,7 +251,7 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
       ? [{ ...parseUci(move.replyUci), kind: 'danger' }]
       : []
 
-  const chance = detour?.chance ?? (detour?.auto && move ? (move.color === game.me ? move.before : 100 - move.before) : mine(ply))
+  const chance = detour?.chance ?? mine(ply)
   const clockFor = (c: 'w' | 'b') => {
     for (let i = ply - 1; i >= 0; i--) if (moves[i].color === c) return moves[i].clock
     return null
@@ -334,7 +336,7 @@ function Coach({
   analysis: Analysis
   move: MoveReview | null
   mistakes: number
-  onShow: (title: string, fen: string, sans: string[]) => void
+  onShow: (title: string, about: string, chance: number, fen: string, sans: string[]) => void
 }) {
   const rival = game.me === 'w' ? game.black : game.white
   if (!move) {
@@ -404,14 +406,31 @@ function Coach({
       {story && mine && <p className="habit slab">{story.habit}</p>}
       {story && (
         <div className="coach-actions">
-          <button type="button" className="btn small yellow" onClick={() => onShow('What works', move.fen, move.bestLine)}>
+          <button type="button" className="btn small yellow" onClick={() =>
+              onShow(
+                'What works',
+                `${move.bestLine[0]} keeps ${who === 'You' ? 'your' : `${who}’s`} win chance at ${move.before.toFixed(0)}%, where ${move.san} drops it to ${move.after.toFixed(0)}%. This is how both sides would carry on.`,
+                move.color === game.me ? move.before : 100 - move.before,
+                move.fen,
+                move.bestLine,
+              )
+            }
+          >
             Show {move.bestLine[0]}
           </button>
           {move.reply.length > 0 && (
             <button
               type="button"
               className="btn small ghost"
-              onClick={() => onShow('Why it fails', move.fen, [move.san, ...move.reply])}
+              onClick={() =>
+                onShow(
+                  'Why it fails',
+                  `After ${move.san}, the reply to fear is ${move.reply[0]}. Watch what follows.`,
+                  move.color === game.me ? move.after : 100 - move.after,
+                  move.fen,
+                  [move.san, ...move.reply],
+                )
+              }
             >
               Why it fails
             </button>
@@ -431,6 +450,7 @@ function DetourCard({ detour, before, onBack }: { detour: Detour; before: number
         <strong>Off the game</strong>
       </p>
       <h1 className="display">{detour.title}</h1>
+      {detour.about && <p>{detour.about}</p>}
       {!detour.auto && (
         <p>
           {change === null

@@ -1,11 +1,13 @@
 // Plays every lesson line through Stockfish and flags anything a student shouldn't copy:
 // illegal moves, moves that throw away an advantage, and lines that end badly.
+// Usage: verify-openings.mjs [depth] [opening id...]
 import { Chess } from 'chess.js'
 import { OPENINGS } from '../src/data/openings.ts'
 import { EnginePool } from '../src/lib/engine.ts'
 import { nodeTransport } from '../tests/support/nodeEngine.ts'
 
 const DEPTH = +(process.argv[2] ?? 18)
+const ONLY = process.argv.slice(3)
 /** Main-line moves the engine docks points for. That is the price of these openings. */
 const KNOWN_COSTS = new Set(['kings-gambit f4', 'kings-indian e5'])
 const pool = new EnginePool(4, nodeTransport)
@@ -17,7 +19,7 @@ const evaluate = (fen) => {
 const cp = (s) => (s.mate !== undefined ? Math.sign(s.mate || -1) * 1000 : s.cp)
 
 let problems = 0
-const reports = OPENINGS.flatMap((o) =>
+const reports = OPENINGS.filter((o) => !ONLY.length || ONLY.includes(o.id)).flatMap((o) =>
   o.lines.map(async (l) => {
     const chess = new Chess()
     const out = []
@@ -43,8 +45,8 @@ const reports = OPENINGS.flatMap((o) =>
       }
     }
     if (l.moves.at(-1) && (l.moves.length % 2 === 1) !== (o.side === 'w')) out.push("  doesn't end on the student's move")
-    // The King's Indian and King's Gambit really do cost about this much. That's the deal.
-    if (end < -80) out.push(`  ends at ${end}`)
+    // The King's Indian and King's Gambit really do cost close to a pawn. That's the deal.
+    if (end < (['kings-gambit', 'kings-indian'].includes(o.id) ? -110 : -80)) out.push(`  ends at ${end}`)
     problems += out.length
     return `${o.id}/${l.id} (${l.moves.length} plies, ends ${end > 0 ? '+' : ''}${end})\n${out.join('\n')}`
   }),

@@ -84,6 +84,7 @@
 
 @media (max-width: 900px) {
   .lesson { padding-bottom: 100px; gap: 12px; }
+  .lesson-head .line-tabs { flex-wrap: nowrap; }
   .lesson-head { gap: 8px; }
   .lesson-head > * { max-width: 100vw; min-width: 0; }
   .lesson-grid, .lesson-side { gap: 16px; min-width: 0; }
