@@ -1,0 +1,42 @@
+{
+  "name": "chess-tutor",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Reviews your chess.com games, finds where you go wrong, and trains you to stop doing it.",
+  "scripts": {
+    "engine": "node scripts/copy-engine.mjs",
+    "book": "node scripts/build-book.mjs",
+    "predev": "npm run engine",
+    "dev": "vite",
+    "prebuild": "npm run engine",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "verify:openings": "node scripts/verify-openings.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/anybody": "^6.0.2",
+    "@fontsource-variable/archivo": "^6.0.2",
+    "@react-three/fiber": "^9.8.2",
+    "chess.js": "^1.4.0",
+    "idb": "^8.0.4",
+    "motion": "^15.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "stockfish": "^19.0.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
