@@ -48,7 +48,11 @@ async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
       res = await fetch(url, { signal })
     } catch (error) {
       if (signal?.aborted) throw error
-      throw new ChessComError('offline', "Couldn't reach chess.com. Check your connection and try again.")
+      // A dropped connection and a request blocked by chess.com's firewall look the same from here.
+      throw new ChessComError(
+        'offline',
+        "Couldn't reach chess.com. Check your connection. If that's fine, chess.com may be blocking requests, so try again in a few minutes.",
+      )
     }
     if (res.ok) return res.json() as Promise<T>
     if (res.status === 404 || res.status === 410) {
