@@ -6,6 +6,9 @@
   "observability": { "enabled": true },
   // Builds the site first, in case Cloudflare's own build step is empty.
   "build": { "command": "npm run build" },
+  // Cloudflare builds a preview of each pull request, and fails without this.
+  // It's empty because the site has no settings that previews need.
+  "previews": {},
   "assets": {
     "directory": "./dist",
     // Any address that isn't a file opens the app.
