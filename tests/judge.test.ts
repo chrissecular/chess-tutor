@@ -1,6 +1,7 @@
+import { Chess } from 'chess.js'
 import { afterAll, describe, expect, it } from 'vitest'
 import { EnginePool } from '../src/lib/engine'
-import { judge, lesson } from '../src/lib/judge'
+import { judge, lesson, weigh } from '../src/lib/judge'
 import type { MoveReview } from '../src/lib/types'
 import { nodeTransport } from './support/nodeEngine'
 
@@ -50,5 +51,28 @@ describe('a second go at a blunder', () => {
   it('credits a good move that wasn’t the first choice', () => {
     expect(lesson(blunder, 'Nc3', true).body).toMatch(/^Nc3 works too\. The engine’s first choice was d3\. /)
     expect(lesson(blunder, 'd3', true).body).not.toContain('works too')
+  })
+})
+
+describe('a move played against Stockfish', () => {
+  const pool = new EnginePool(1, nodeTransport)
+  afterAll(() => pool.close())
+  const after = (san: string) => {
+    const next = new Chess(blunder.fen)
+    next.move(san)
+    return next
+  }
+
+  it('measures what it cost', async () => {
+    const verdict = await weigh(blunder.fen, after('Qh5'), pool, new AbortController().signal)
+    expect(verdict!.was - verdict!.now).toBeGreaterThan(30)
+  })
+  it('says nothing about one you took back, and still answers for the next', async () => {
+    const abort = new AbortController()
+    const undone = weigh(blunder.fen, after('Qh5'), pool, abort.signal)
+    abort.abort()
+    expect(await undone).toBeNull()
+    const verdict = await weigh(blunder.fen, after('d3'), pool, new AbortController().signal)
+    expect(verdict!.was - verdict!.now).toBeLessThan(5)
   })
 })
