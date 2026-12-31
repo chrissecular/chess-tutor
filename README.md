@@ -29,6 +29,8 @@ Then open the address it prints.
 
 On a phone, every room fits one screen: the Report turns into pages you swipe, and the board sizes itself around the words.
 
+To keep it on a phone like an app, tap **Get the app** on the title screen. It shows the steps for that phone's browser, and it's gone once you open Chess Tutor from the Home Screen. On an iPhone the app keeps its own saved games, separate from Safari's.
+
 Your 20 newest games are checked automatically. The Report and Games rooms have a button to check more.
 
 To count only some of your games, click your name in the top bar and set the dates. Everything then works from those games, and older months aren't downloaded. The dates are saved in your browser, separately for each username.
@@ -60,7 +62,7 @@ The games in `tests/fixtures` are synthetic. `scripts/make-fixture.mjs` generate
 
 ## Logo
 
-The `brand` folder has the full logo for light and dark backgrounds, as SVG and PNG, and a 1024px square icon. The top bar uses `src/assets/mark.svg`, and `public` holds the browser tab and home screen icons.
+The `brand` folder has the full logo for light and dark backgrounds, as SVG and PNG, and a 1024px square icon. The top bar uses `src/assets/mark.svg`, and `public` holds the browser tab and home screen icons. `icon-maskable-512.png` has extra room around the knight, because Android crops it to a circle on some phones.
 
 ## Credits
 
