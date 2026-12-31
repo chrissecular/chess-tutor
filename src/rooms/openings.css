@@ -41,7 +41,7 @@
   align-items: center;
 }
 .mascot { height: min(58vh, 600px); min-width: 0; margin-inline: -40px; }
-.profile-words {
+.profile-words .fit-in {
   display: grid;
   gap: 16px;
   justify-items: start;
@@ -49,6 +49,7 @@
   & .tagline { font-size: 1.4rem; font-weight: 750; line-height: 1.2; }
   & > p { font-size: 1.1rem; max-width: 46ch; }
 }
+.profile-head { display: contents; }
 .stats { display: grid; gap: 9px; padding: 4px 0; }
 .stats .pips { min-width: 300px; }
 .yours strong { color: var(--yellow); }

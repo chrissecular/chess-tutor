@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Board, type BoardHandle, type BoardMove, type Tone } from '../components/board/Board'
-import { HealthBars, Slam, useSlam } from '../components/ui'
+import { Choice, Fit, HealthBars, Slam, useSlam } from '../components/ui'
 import type { Opening, OpeningLine } from '../data/openings'
 import { sound } from '../lib/sound'
 import { parseUci, toSan } from '../lib/tactics'
@@ -131,13 +131,13 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
   const rival: Color = you === 'w' ? 'b' : 'w'
   return (
     <div className="lesson-grid spar">
-      <div>
+      <div className="spar-stage">
         <HealthBars
           left={{ name: profile?.username ?? 'You', rating: mine ?? 0, chance, you: !!profile }}
           right={{ name: 'Stockfish', rating: LEVELS[level].rating, chance: 100 - chance }}
           round={here.fen.split(' ')[5]}
         />
-        <div className="stage-board" style={{ marginTop: 12 }}>
+        <div className="stage-board">
           <Board
             ref={board}
             fen={here.fen}
@@ -152,14 +152,14 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
         </div>
       </div>
       <div className="lesson-side">
-        <div className="segments" role="group" aria-label="Opponent strength">
-          {LEVELS.map((l, i) => (
-            <button key={l.name} type="button" aria-pressed={i === level} onClick={() => setLevel(i)}>
-              {l.name}
-            </button>
-          ))}
-        </div>
-        <div className="note" aria-live="polite">
+        <Choice
+          label="Opponent strength"
+          value={LEVELS[level].name}
+          options={LEVELS.map((l) => ({ value: l.name, label: l.name }))}
+          onChange={(name) => setLevel(LEVELS.findIndex((l) => l.name === name))}
+        />
+        <Fit className="note">
+          <section aria-live="polite">
           {slip ? (
             <>
               <h2 className="display san">Play {slip.best}</h2>
@@ -188,7 +188,8 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
               Back to the drill
             </button>
           </div>
-        </div>
+          </section>
+        </Fit>
       </div>
     </div>
   )

@@ -67,14 +67,16 @@ export default function Games(_: { route: Route }) {
           {list.slice(0, shown).map((g) => (
             <GameRow key={g.id} game={g} analysis={analyses.get(g.id)} />
           ))}
+          {list.length > shown && (
+            <li>
+              <button type="button" className="btn small" onClick={() => setShown(shown + PAGE * 2)}>
+                Show more
+              </button>
+            </li>
+          )}
         </ul>
       ) : (
         <p className="lede">Nothing here yet.</p>
-      )}
-      {list.length > shown && (
-        <button type="button" className="btn small" onClick={() => setShown(shown + PAGE * 2)}>
-          Show more
-        </button>
       )}
     </div>
   )

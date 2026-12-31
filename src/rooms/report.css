@@ -1,4 +1,6 @@
 .report { display: grid; gap: clamp(56px, 8vw, 104px); }
+/* On a wide screen the pages dissolve and their sections share this grid. */
+.pages, .page, .page > .fit-in { display: contents; }
 .lede { font-size: 1.12rem; max-width: 54ch; line-height: 1.45; }
 
 .verdict {

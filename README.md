@@ -20,9 +20,11 @@ Then open the address it prints.
 | Room | What it does |
 | --- | --- |
 | **Report** | Names your costliest habit, then breaks down mistakes by type, game phase, time spent and opening |
-| **Games** | Every game you've played. Open one to watch it back with win chance as health bars and a coach explaining each mistake. Drag a piece at any point to try your own idea |
+| **Games** | Every game you've played. Open one to watch it back with win chance as health bars and a coach explaining each mistake. When you blunder, it stops, takes the move back and asks you to find a better one. Drag a piece at any point to try your own idea |
 | **Openings** | 12 openings, 36 lines, and a reason for every move. Learn a line, play it from memory, then play it out against Stockfish |
 | **Rematch** | Your own mistakes as puzzles. Solved ones come back after 1, 3, 7, 21 and 60 days |
+
+On a phone, every room fits one screen: the Report turns into pages you swipe, and the board sizes itself around the words.
 
 Your 20 newest games are checked automatically. The Report and Games rooms have a button to check more.
 

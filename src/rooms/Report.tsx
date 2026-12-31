@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Board, type Arrow, type Tone } from '../components/board/Board'
 import { RateBars, RatingChart } from '../components/charts'
-import { Count, Notice, Punch } from '../components/ui'
+import { Count, Notice, Pager, Punch } from '../components/ui'
 import { lessonFor } from '../data/openings'
 import { howLabel } from '../lib/chesscom'
 import { CLASS_MARK, explain, LEAKS } from '../lib/explain'
@@ -44,13 +44,12 @@ export default function Report(_: { route: Route }) {
 
   const unchecked = games.length - analyses.size
   const top = insights.leaks[0]
-  return (
-    <div className="room report">
-      {top ? <Verdict leak={top} insights={insights} games={games} /> : <Checking insights={insights} />}
-
-      <Record insights={insights} />
-
-      {insights.leaks.length > 0 && (
+  const pages = [
+    { name: 'Your biggest leak', content: top ? <Verdict leak={top} insights={insights} games={games} /> : <Checking insights={insights} /> },
+    { name: 'Your record', content: <Record insights={insights} /> },
+    insights.leaks.length > 0 && {
+      name: 'What costs you games',
+      content: (
         <section className="block">
           <Punch as="h2">What costs you games</Punch>
           <p className="lede">
@@ -64,16 +63,19 @@ export default function Report(_: { route: Route }) {
             </button>
           )}
         </section>
-      )}
-
-      {insights.phases.length > 0 && <Phases insights={insights} />}
-      {insights.checked > 0 && insights.pace.some((b) => b.moves) && <Clock insights={insights} />}
-      <Openings rows={insights.openings} />
-      <Rating insights={insights} />
+      ),
+    },
+    insights.phases.length > 0 && { name: 'Phase by phase', content: <Phases insights={insights} /> },
+    insights.checked > 0 && insights.pace.some((b) => b.moves) && { name: 'You and the clock', content: <Clock insights={insights} /> },
+    insights.openings.length > 0 && { name: 'Your openings', content: <Openings rows={insights.openings} /> },
+    insights.ratings.some((r) => r.points.length >= 3) && { name: 'Your rating', content: <Rating insights={insights} /> },
+  ].filter((p) => !!p)
+  return (
+    <div className="room report">
+      <Pager pages={pages} />
     </div>
   )
 }
-
 export function SignInFirst() {
   return (
     <div className="room">
@@ -261,11 +263,19 @@ function Clock({ insights }: { insights: Insights }) {
 }
 
 function Openings({ rows }: { rows: OpeningRow[] }) {
-  if (!rows.length) return null
+  // Phones show one colour at a time.
+  const [side, setSide] = useState<'w' | 'b'>(rows[0].color)
   return (
     <section className="block">
       <Punch as="h2">Your openings</Punch>
-      <div className="opening-tables">
+      <div className="segments phone-only" role="group" aria-label="Your colour">
+        {(['w', 'b'] as const).map((c) => (
+          <button key={c} type="button" aria-pressed={c === side} onClick={() => setSide(c)}>
+            {c === 'w' ? 'With White' : 'With Black'}
+          </button>
+        ))}
+      </div>
+      <div className="opening-tables" data-side={side}>
         <OpeningTable title="With White" rows={rows.filter((r) => r.color === 'w')} />
         <OpeningTable title="With Black" rows={rows.filter((r) => r.color === 'b')} />
       </div>
@@ -277,7 +287,7 @@ function OpeningTable({ title, rows }: { title: string; rows: OpeningRow[] }) {
   const [all, setAll] = useState(false)
   if (!rows.length) return null
   return (
-    <div>
+    <div data-side={rows[0].color}>
       <table className="openings-table">
         <caption>{title}</caption>
         <thead>

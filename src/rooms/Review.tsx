@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Board, type Arrow, type BoardHandle, type BoardMove, type Tone } from '../components/board/Board'
 import { Piece } from '../components/board/Piece'
-import { HealthBars, Notice, Slam, useSlam } from '../components/ui'
+import { Fit, HealthBars, Notice, Slam, useSlam } from '../components/ui'
 import { WinGraph } from '../components/WinGraph'
 import { howLabel } from '../lib/chesscom'
 import { CLASS_LABEL, CLASS_MARK, explain, isBad } from '../lib/explain'
@@ -15,6 +15,7 @@ import type { Analysis, Game, MoveClass, MoveReview } from '../lib/types'
 import { winChance } from '../lib/winChance'
 import { href, replace, type Route } from '../router'
 import { liveEngine, useStore } from '../store'
+import { useWorkout, WorkoutCard } from './Workout'
 import './review.css'
 
 export default function Review({ route }: { route: Route }) {
@@ -138,6 +139,8 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
   const [detour, setDetour] = useState<Detour | null>(null)
   const board = useRef<BoardHandle>(null)
   const { message, hit } = useSlam()
+  const workout = useWorkout(game, board, hit)
+  const { start: ask, close: stopAsking, wants } = workout
 
   const fens = useMemo(() => {
     const chess = new Chess()
@@ -153,6 +156,7 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
     (next: number, loud = true) => {
       const to = Math.min(last, Math.max(0, next))
       setDetour(null)
+      stopAsking()
       setPly(to)
       replace(href.game(game.id, to))
       const arrived = moves[to - 1]
@@ -171,8 +175,24 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
         if (mineToo) sound.blunder()
       }
     },
-    [fens, game, hit, last, moves, rival.name],
+    [fens, game, hit, last, moves, rival.name, stopAsking],
   )
+
+  /** Moving forward through the game. Your own blunders stop it, and you get to find the better move. */
+  const forward = useCallback(
+    (to: number) => {
+      seek(to)
+      if (!wants(moves[to - 1])) return
+      setPlaying(false)
+      ask(moves[to - 1], moves[to - 2] ?? null)
+    },
+    [seek, wants, ask, moves],
+  )
+  const watch = () => {
+    if (ply >= last) seek(0, false)
+    else if (workout.state) forward(ply + 1)
+    setPlaying(true)
+  }
 
   const myMistakes = useMemo(
     () => moves.filter((m) => m.color === game.me && (m.cls === 'mistake' || m.cls === 'blunder')).map((m) => m.ply + 1),
@@ -186,9 +206,9 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
     if (ply >= last) return setPlaying(false)
     const here = moves[ply - 1]
     const heavy = here && (here.cls === 'blunder' || here.cls === 'mistake')
-    const timer = setTimeout(() => seek(ply + 1), heavy ? (here.color === game.me ? 2600 : 1500) : 620)
+    const timer = setTimeout(() => forward(ply + 1), heavy ? (here.color === game.me ? 2600 : 1500) : 620)
     return () => clearTimeout(timer)
-  }, [playing, ply, last, moves, game.me, seek])
+  }, [playing, ply, last, moves, game.me, forward])
 
   // A shown line walks itself forward.
   useEffect(() => {
@@ -200,16 +220,16 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, [data-play]')) return
-      if (e.key === 'ArrowRight') setPlaying(false), seek(ply + 1)
+      if (e.key === 'ArrowRight') setPlaying(false), forward(Math.min(last, ply + 1))
       else if (e.key === 'ArrowLeft') setPlaying(false), seek(ply - 1, false)
-      else if (e.key === 'ArrowDown' && nextMistake) setPlaying(false), seek(nextMistake)
-      else if (e.key === ' ' && !(e.target as HTMLElement).closest('button, a')) setPlaying((p) => !p)
+      else if (e.key === 'ArrowDown' && nextMistake) setPlaying(false), forward(nextMistake)
+      else if (e.key === ' ' && !(e.target as HTMLElement).closest('button, a')) playing ? setPlaying(false) : watch()
       else return
       e.preventDefault()
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
-  }, [ply, seek, nextMistake])
+  })
 
   const showLine = (title: string, about: string, chance: number, from: string, sans: string[]) => {
     setPlaying(false)
@@ -223,8 +243,9 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
   }
 
   const shot = detour?.shots[detour.at]
-  const fen = shot?.fen ?? fens[ply]
-  const lastMove = shot ? shot.last : move ? parseUci(move.uci) : null
+  const { view } = workout
+  const fen = view?.fen ?? shot?.fen ?? fens[ply]
+  const lastMove = view ? view.last : shot ? shot.last : move ? parseUci(move.uci) : null
 
   const tryMove = async (m: BoardMove) => {
     setPlaying(false)
@@ -242,8 +263,12 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
   }
 
   const bad = !!move && isBad(move.cls)
-  const tone: Tone = detour || !move ? 'plain' : bad ? (move.cls as Tone) : move.cls === 'best' ? 'good' : 'plain'
-  const arrows: Arrow[] = detour
+  const tone: Tone = view ? view.tone : detour || !move ? 'plain' : bad ? (move.cls as Tone) : move.cls === 'best' ? 'good' : 'plain'
+  const arrows: Arrow[] = view
+    ? view.arrows
+    : workout.state
+    ? []
+    : detour
     ? detour.best
       ? [{ ...parseUci(detour.best), kind: 'hint' }]
       : []
@@ -251,7 +276,7 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
       ? [{ ...parseUci(move.replyUci), kind: 'danger' }]
       : []
 
-  const chance = detour?.chance ?? mine(ply)
+  const chance = view?.chance ?? detour?.chance ?? mine(ply)
   const clockFor = (c: 'w' | 'b') => {
     for (let i = ply - 1; i >= 0; i--) if (moves[i].color === c) return moves[i].clock
     return null
@@ -275,23 +300,27 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
             orientation={game.me}
             lastMove={lastMove}
             tone={tone}
-            stamp={!detour && move ? CLASS_MARK[move.cls] || undefined : undefined}
+            stamp={!detour && !view && move ? CLASS_MARK[move.cls] || undefined : undefined}
             arrows={arrows}
-            play={fen.split(' ')[1] as 'w' | 'b'}
-            onMove={(m) => void tryMove(m)}
-            label={`Position after move ${Math.ceil(ply / 2)}${move ? `, ${move.san}` : ''}. Drag a piece to try your own idea.`}
+            play={workout.state ? (view?.play ?? null) : (fen.split(' ')[1] as 'w' | 'b')}
+            onMove={(m) => void (view ? workout.tryMove(m) : tryMove(m))}
+            label={
+              view
+                ? `The position before your blunder, ${move?.san}. Find a better move.`
+                : `Position after move ${Math.ceil(ply / 2)}${move ? `, ${move.san}` : ''}. Drag a piece to try your own idea.`
+            }
           />
           <Slam message={message} />
         </div>
         <div className="controls">
           <IconButton label="Back to the start" onClick={() => (setPlaying(false), seek(0, false))} d="M6 5v14M19 5 9 12l10 7z" />
           <IconButton label="Previous move" onClick={() => (setPlaying(false), seek(ply - 1, false))} d="M16 5 6 12l10 7z" />
-          <button type="button" className="btn yellow" onClick={() => (ply >= last && seek(0, false), setPlaying(!playing))}>
+          <button type="button" className="btn yellow" onClick={() => (playing ? setPlaying(false) : watch())}>
             {playing ? 'Pause' : 'Play'}
           </button>
-          <IconButton label="Next move" onClick={() => (setPlaying(false), seek(ply + 1))} d="m8 5 10 7L8 19z" />
+          <IconButton label="Next move" onClick={() => (setPlaying(false), forward(Math.min(last, ply + 1)))} d="m8 5 10 7L8 19z" />
           {nextMistake ? (
-            <button type="button" className="btn red" onClick={() => (setPlaying(false), seek(nextMistake))}>
+            <button type="button" className="btn red" onClick={() => (setPlaying(false), forward(nextMistake))}>
               Next mistake
             </button>
           ) : (
@@ -301,10 +330,12 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
       </div>
 
       <div className="review-side">
-        {detour ? (
+        {workout.state ? (
+          <WorkoutCard workout={workout} onContinue={watch} onStay={stopAsking} atEnd={ply >= last} />
+        ) : detour ? (
           <DetourCard detour={detour} before={mine(ply)} onBack={() => setDetour(null)} />
         ) : (
-          <Coach game={game} analysis={analysis} move={move} mistakes={myMistakes.length} onShow={showLine} />
+          <Coach key={ply} game={game} analysis={analysis} move={move} mistakes={myMistakes.length} onShow={showLine} />
         )}
         <WinGraph analysis={analysis} me={game.me} ply={ply} onSeek={(p) => (setPlaying(false), seek(p, false))} />
         <MoveList moves={moves} ply={ply} onSeek={(p) => (setPlaying(false), seek(p))} />
@@ -338,17 +369,20 @@ function Coach({
   mistakes: number
   onShow: (title: string, about: string, chance: number, fen: string, sans: string[]) => void
 }) {
+  const [tip, setTip] = useState(false)
   const rival = game.me === 'w' ? game.black : game.white
   if (!move) {
+    const blunders = analysis.moves.filter((m) => m.color === game.me && m.cls === 'blunder').length
     const acc = analysis.accuracy
     return (
-      <section className="coach">
+      <Fit className="coach">
+        <section>
         <h1 className="display">
           {RESULT[game.outcome]} by {howLabel(game.how)}
         </h1>
         <p>
           {mistakes
-            ? `${mistakes} big ${mistakes === 1 ? 'mistake' : 'mistakes'} to look at. Press play and watch it happen, or jump straight to the first one.`
+            ? `${mistakes} big ${mistakes === 1 ? 'mistake' : 'mistakes'} to look at. ${blunders ? 'Press play. When you blunder it stops, and you get to find the better move.' : 'Press play and watch it happen, or jump straight to the first one.'}`
             : 'No big mistakes from you in this one. Press play and enjoy it.'}
         </p>
         <dl>
@@ -371,7 +405,8 @@ function Coach({
             Open on chess.com
           </a>
         </p>
-      </section>
+        </section>
+      </Fit>
     )
   }
 
@@ -380,7 +415,8 @@ function Coach({
   const story = explain(move, who)
   const rushed = mine && story && move.spent !== null && move.spent < 3 && (move.clock ?? 0) > 60
   return (
-    <section className="coach" key={move.ply} data-cls={move.cls} aria-live="polite">
+    <Fit className="coach">
+    <section data-cls={move.cls} data-tip={tip || undefined} aria-live="polite">
       <p className="coach-move">
         <strong>
           {Math.floor(move.ply / 2) + 1}
@@ -392,7 +428,7 @@ function Coach({
         </span>
       </p>
       <h1 className="display">{story?.title ?? quiet(move.cls)}</h1>
-      <p>
+      <p className="say">
         {story?.body ??
           (move.cls === 'good' && move.bestLine[0] && move.bestLine[0] !== move.san
             ? `Fine. The engine’s first choice was ${move.bestLine[0]}, but there’s little in it.`
@@ -435,9 +471,15 @@ function Coach({
               Why it fails
             </button>
           )}
+          {mine && (
+            <button type="button" className="btn small ghost tip-toggle" aria-pressed={tip} onClick={() => setTip(!tip)}>
+              {tip ? 'Back' : 'Tip'}
+            </button>
+          )}
         </div>
       )}
     </section>
+    </Fit>
   )
 }
 const quiet = (cls: MoveClass) => ({ best: 'Spot on', good: 'Good move', book: 'By the book', forced: 'No choice' })[cls as string] ?? ''
@@ -445,7 +487,8 @@ const quiet = (cls: MoveClass) => ({ best: 'Spot on', good: 'Good move', book: '
 function DetourCard({ detour, before, onBack }: { detour: Detour; before: number; onBack: () => void }) {
   const change = detour.chance === undefined ? null : detour.chance - before
   return (
-    <section className="coach" aria-live="polite">
+    <Fit className="coach">
+    <section aria-live="polite">
       <p className="coach-move">
         <strong>Off the game</strong>
       </p>
@@ -465,6 +508,7 @@ function DetourCard({ detour, before, onBack }: { detour: Detour; before: number
         Back to the game
       </button>
     </section>
+    </Fit>
   )
 }
 

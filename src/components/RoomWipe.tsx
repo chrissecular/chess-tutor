@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sound } from '../lib/sound'
 import type { Room, Route } from '../router'
+import './ui.css'
 
 const COLOR: Record<Room, string> = {
   title: '#ffc800',

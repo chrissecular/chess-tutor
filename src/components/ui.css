@@ -119,6 +119,11 @@
 .hp[data-side='right'] .hp-plate { flex-direction: row-reverse; }
 .hp[data-side='right'] .hp-plate time { margin-inline: 0 auto; }
 
+/* Menus and page dots only appear on phones. See styles/phone.css. */
+.pick, .pager, .segments.phone-only, .btn.tip-toggle { display: none; }
+.choice { display: contents; }
+.hp-plate em { font-style: normal; }
+
 .segments {
   display: flex;
   flex-wrap: wrap;

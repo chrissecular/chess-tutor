@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Board, type Arrow, type BoardHandle, type BoardMove } from '../components/board/Board'
-import { Notice, Punch, Slam, useSlam } from '../components/ui'
+import { Fit, Notice, Pick, Punch, Slam, useSlam } from '../components/ui'
 import { openingById, type Opening, type OpeningLine } from '../data/openings'
 import { sound } from '../lib/sound'
 import { href, replace, type Route } from '../router'
@@ -60,6 +60,15 @@ function Trainer({ opening, startLine }: { opening: Opening; startLine?: string 
             )
           })}
         </div>
+        <Pick
+          label="Line"
+          value={line.id}
+          options={opening.lines.map((l) => {
+            const key = `${opening.id}/${l.id}`
+            return { value: l.id, label: l.name + (drills[key] ? ' ★' : learned[key] ? ' ✓' : '') }
+          })}
+          onChange={choose}
+        />
       </header>
       {mode === 'spar' ? (
         <Spar key={`spar${round}`} opening={opening} line={line} onQuit={() => start('drill')} />
@@ -95,6 +104,7 @@ function Drill({
   const [misses, setMisses] = useState(0)
   const [stuck, setStuck] = useState(0)
   const [nudge, setNudge] = useState<string | null>(null)
+  const [tip, setTip] = useState(false)
   const board = useRef<BoardHandle>(null)
   const { message, hit } = useSlam()
   const you = opening.side
@@ -199,13 +209,14 @@ function Drill({
           </button>
         </div>
 
-        <div className="note" aria-live="polite">
+        <Fit className="note">
+          <section aria-live="polite" data-tip={tip || undefined}>
           {done ? (
             <>
               <h2 className="display">What you’ve got</h2>
-              <p>{line.outcome}</p>
+              <p className="say">{line.outcome}</p>
               {mode === 'learn' && (
-                <ul>
+                <ul className="habit">
                   {opening.plans.map((p) => (
                     <li key={p}>{p}</li>
                   ))}
@@ -226,6 +237,11 @@ function Drill({
                 <button type="button" className="btn ghost" onClick={() => onMode('spar')}>
                   Play it out
                 </button>
+                {mode === 'learn' && (
+                  <button type="button" className="btn ghost tip-toggle" aria-pressed={tip} onClick={() => setTip(!tip)}>
+                    {tip ? 'Back' : 'Plan'}
+                  </button>
+                )}
               </div>
             </>
           ) : yourTurn ? (
@@ -262,7 +278,8 @@ function Drill({
               <p>{prev ? prev.note : `${line.when}.`}</p>
             </>
           )}
-        </div>
+          </section>
+        </Fit>
 
         <Combo line={line} at={at} side={you} hidden={mode === 'drill'} />
       </div>
@@ -272,8 +289,15 @@ function Drill({
 
 /** The line as a combo to input: each move lights up as it lands. */
 function Combo({ line, at, side, hidden }: { line: OpeningLine; at: number; side: 'w' | 'b'; hidden: boolean }) {
+  const list = useRef<HTMLOListElement>(null)
+  // On phones it's a single row, so it follows the move you're on.
+  useEffect(() => {
+    const el = list.current!
+    const now = el.children[Math.min(at, line.moves.length - 1)] as HTMLElement
+    el.scrollTo({ left: now.offsetLeft - el.clientWidth / 2 + now.offsetWidth / 2, behavior: 'smooth' })
+  }, [at, line])
   return (
-    <ol className="combo" aria-label="Moves in this line">
+    <ol className="combo" ref={list} aria-label="Moves in this line">
       {line.moves.map((m, i) => {
         const yours = (i % 2 === 0) === (side === 'w')
         const landed = i < at

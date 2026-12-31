@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Board } from '../components/board/Board'
 import { Piece } from '../components/board/Piece'
-import { Pips, Punch } from '../components/ui'
+import { Fit, Pips, Punch } from '../components/ui'
 import { OPENINGS, type Opening } from '../data/openings'
 import { score, type Tally } from '../lib/insights'
 import { sound } from '../lib/sound'
@@ -95,11 +95,13 @@ function Profile({ opening, games }: { opening: Opening; games: Game[] }) {
           <Mascot kind={opening.mascot} color={opening.side} id={opening.id} />
         </Suspense>
       </div>
-      <div className="profile-words" key={opening.id}>
-        <Punch as="h2" width={62}>
-          {opening.name}
-        </Punch>
-        <p className="tagline">{opening.tagline}</p>
+      <Fit className="profile-words" key={opening.id}>
+        <div className="profile-head">
+          <Punch as="h2" width={62}>
+            {opening.name}
+          </Punch>
+          <p className="tagline">{opening.tagline}</p>
+        </div>
         <p>{opening.pitch}</p>
         <div className="stats">
           <Pips label="Attack" value={opening.stats.attack} />
@@ -115,7 +117,7 @@ function Profile({ opening, games }: { opening: Opening; games: Game[] }) {
         <a className="btn yellow" href={href.opening(opening.id)}>
           Train this
         </a>
-      </div>
+      </Fit>
       <Demo opening={opening} />
     </section>
   )

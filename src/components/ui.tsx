@@ -1,6 +1,141 @@
 import { AnimatePresence, animate, motion, useInView } from 'motion/react'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import './ui.css'
+
+/**
+ * Keeps its content inside its box. On phones the box gets whatever height the board leaves over,
+ * so the type steps down until everything shows. If even that is too much, `data-tight` lets the
+ * stylesheet fold the extras away. Where the box is free to grow, this does nothing.
+ */
+export function Fit({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const outer = box.current!
+    const content = inner.current!
+    const over = () => content.offsetHeight > outer.clientHeight + 1
+    const shrink = (to: number) => {
+      for (let size = 1; ; size -= 0.03) {
+        outer.style.setProperty('--fit', size.toFixed(2))
+        if (!over() || size <= to) return
+      }
+    }
+    const fit = () => {
+      delete outer.dataset.tight
+      shrink(0.9)
+      if (!over()) return
+      outer.dataset.tight = ''
+      shrink(0.8)
+    }
+    fit()
+    const resized = new ResizeObserver(fit)
+    resized.observe(outer)
+    const changed = new MutationObserver(fit)
+    changed.observe(content, { childList: true, subtree: true, characterData: true, attributeFilter: ['data-tip'] })
+    // Type is measured again once the real fonts arrive.
+    void document.fonts.ready.then(fit)
+    return () => {
+      resized.disconnect()
+      changed.disconnect()
+    }
+  }, [])
+  return (
+    <div className={`fit ${className}`} ref={box}>
+      <div className="fit-in" ref={inner}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** One choice out of a few: a row of buttons, or a menu where a row would eat the board's space. */
+export function Choice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="choice">
+      <div className="segments" role="group" aria-label={label}>
+        {options.map((o) => (
+          <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <Pick label={label} options={options} value={value} onChange={onChange} />
+    </div>
+  )
+}
+
+/** The menu half of a Choice. Only phones show it. */
+export function Pick<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <label className="pick slab">
+      <span className="sr">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** Sections stacked down the page, or on phones, pages you swipe between. */
+export function Pager({ pages }: { pages: { name: string; content: ReactNode }[] }) {
+  const track = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState(0)
+  const now = Math.min(at, pages.length - 1)
+  const turn = (to: number) => {
+    const el = track.current!
+    el.scrollTo({ left: to * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }
+  return (
+    <>
+      <div className="pages" ref={track} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+        {pages.map((p) => (
+          <Fit className="page" key={p.name}>
+            {p.content}
+          </Fit>
+        ))}
+      </div>
+      {pages.length > 1 && (
+        <nav className="pager" aria-label="Report pages">
+          <div className="dots">
+            {pages.map((p, i) => (
+              <button key={p.name} type="button" aria-label={p.name} aria-current={i === now || undefined} onClick={() => turn(i)} />
+            ))}
+          </div>
+          <button type="button" className="onward" onClick={() => turn(now + 1 < pages.length ? now + 1 : 0)}>
+            {now + 1 < pages.length ? pages[now + 1].name : 'Back to the start'}
+            <svg viewBox="0 0 24 24" width="18" aria-hidden>
+              <path d="m8 5 10 7L8 19z" fill="currentColor" />
+            </svg>
+          </button>
+        </nav>
+      )}
+    </>
+  )
+}
 
 /** A headline that arrives as a punch: letters land wide, then snap to their width. */
 export function Punch({
@@ -145,7 +280,10 @@ function HealthBar({ fighter, side }: { fighter: Fighter; side: 'left' | 'right'
         <b className="hp-num display">{chance}%</b>
       </div>
       <div className="hp-plate">
-        <strong>{fighter.you ? `${fighter.name} (you)` : fighter.name}</strong>
+        <strong>
+          {fighter.name}
+          {fighter.you && <em> (you)</em>}
+        </strong>
         <span>{fighter.rating}</span>
         {fighter.clock != null && (
           <time data-low={fighter.clock < 30 || undefined}>{clockText(fighter.clock)}</time>

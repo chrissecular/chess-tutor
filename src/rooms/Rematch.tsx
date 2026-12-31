@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Board, type Arrow, type BoardHandle, type BoardMove, type Tone } from '../components/board/Board'
-import { Notice, Slam, useSlam } from '../components/ui'
+import { Choice, Fit, Notice, Slam, useSlam } from '../components/ui'
 import { Chess } from 'chess.js'
-import { explain, LEAKS } from '../lib/explain'
+import { LEAKS } from '../lib/explain'
+import { judge, lesson } from '../lib/judge'
 import { sound } from '../lib/sound'
 import { parseUci } from '../lib/tactics'
 import type { Analysis, Game, LeakId, MoveReview } from '../lib/types'
-import { winChance } from '../lib/winChance'
 import { go, href, type Route } from '../router'
 import { FIRST_BATCH, liveEngine, useStore } from '../store'
 import { isDue, useTraining } from '../training'
@@ -21,9 +21,6 @@ interface Spot {
   /** What the opponent had just played. */
   previous: MoveReview | null
 }
-
-/** Any move this close to the best one counts. There's often more than one right answer. */
-const CLOSE_ENOUGH = 4
 
 function findSpots(games: Game[], analyses: ReadonlyMap<string, Analysis>): Spot[] {
   return games.flatMap((game) => {
@@ -86,16 +83,12 @@ export default function Rematch({ route }: { route: Route }) {
   return (
     <div className="room rematch">
       <h1 className="sr">Rematch</h1>
-      <div className="segments" role="group" aria-label="Kind of mistake">
-        <button type="button" aria-pressed={!leak} onClick={() => go(href.rematch())}>
-          Everything
-        </button>
-        {leaks.map(([id, n]) => (
-          <button key={id} type="button" aria-pressed={leak === id} onClick={() => go(href.rematch(id))}>
-            {LEAKS[id].title} ({n})
-          </button>
-        ))}
-      </div>
+      <Choice
+        label="Kind of mistake"
+        value={leak ?? 'all'}
+        options={[{ value: 'all', label: 'Everything' }, ...leaks.map(([id, n]) => ({ value: id, label: `${LEAKS[id].title} (${n})` }))]}
+        onChange={(id) => go(href.rematch(id === 'all' ? undefined : id))}
+      />
       <Deck key={`${leak ?? 'all'}${deal}`} queue={queue} onDeal={() => setDeal(deal + 1)} />
     </div>
   )
@@ -113,6 +106,7 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
   const [solved, setSolved] = useState(0)
   const [trial, setTrial] = useState<{ fen: string; last: { from: string; to: string }; san: string; reply?: string; note?: string } | null>(null)
   const [failed, setFailed] = useState(false)
+  const [tip, setTip] = useState(false)
   const board = useRef<BoardHandle>(null)
   const { message, hit } = useSlam()
   const spot = queue[index]
@@ -122,6 +116,7 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
     setStage('ask')
     setTrial(null)
     setFailed(false)
+    setTip(false)
   }, [])
 
   useEffect(() => {
@@ -156,7 +151,7 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
   }
 
   const { move, game, previous } = spot
-  const story = explain(move)!
+  const story = lesson(move, trial?.san, stage === 'right')
   const rival = (game.me === 'w' ? game.black : game.white).name
   const settled = stage === 'right' || stage === 'shown'
 
@@ -185,16 +180,11 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
   const tryMove = async (m: BoardMove) => {
     const chess = new Chess(move.fen)
     const played = chess.move(m)
-    const uci = m.from + m.to + (m.promotion ?? '')
     setTrial({ fen: chess.fen(), last: m, san: played.san })
-    if (uci === move.bestUci || chess.isCheckmate()) return win(played.san)
-    if (uci === move.uci) return lose(`That’s what you played last time. ${story.body}`, move.replyUci ?? undefined)
-    if (chess.isGameOver()) return lose(`${played.san} ends the game in a draw. There’s better.`)
     setStage('checking')
-    const { lines, best } = await liveEngine().search(chess.fen(), { depth: 14 })
-    const chance = 100 - winChance(lines[0].score)
-    if (move.before - chance <= CLOSE_ENOUGH) return win(played.san)
-    lose(`${played.san} drops you from ${move.before.toFixed(0)}% to ${chance.toFixed(0)}%.`, best ?? undefined)
+    const verdict = await judge(move, m, liveEngine())
+    if (verdict.right) win(played.san)
+    else lose(verdict.note!, verdict.reply)
   }
 
   const reveal = () => {
@@ -242,12 +232,13 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
           </em>
         </div>
 
-        <div className="note" aria-live="polite">
+        <Fit className="note">
+          <section aria-live="polite" data-tip={tip || undefined}>
           {settled ? (
             <>
               <h2 className="display san">{trial?.san}</h2>
-              <p>{stage === 'right' && !story.body.includes(trial?.san ?? '') ? `${trial?.san} holds everything together. ` : ''}{story.body}</p>
-              <p className="tip-line">{story.habit}</p>
+              <p className="say">{story.body}</p>
+              <p className="tip-line habit">{story.habit}</p>
               <div className="note-actions">
                 <button type="button" className="btn yellow" onClick={next} autoFocus>
                   {index + 1 < queue.length ? 'Next' : 'Finish'}
@@ -255,6 +246,9 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
                 <a className="btn ghost" href={href.game(game.id, move.ply + 1)}>
                   See the game
                 </a>
+                <button type="button" className="btn ghost tip-toggle" aria-pressed={tip} onClick={() => setTip(!tip)}>
+                  {tip ? 'Back' : 'Tip'}
+                </button>
               </div>
             </>
           ) : stage === 'wrong' ? (
@@ -287,7 +281,8 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
               )}
             </>
           )}
-        </div>
+          </section>
+        </Fit>
       </div>
     </div>
   )

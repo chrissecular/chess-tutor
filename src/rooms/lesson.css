@@ -36,14 +36,15 @@
 .lesson .segments { --seg: var(--paper); --seg-text: var(--ink); }
 .lesson .hp-bar { background: var(--blue-2); }
 .lesson .hp-plate span { color: inherit; }
+.spar-stage { display: grid; gap: 12px; }
 .lesson-side { display: grid; gap: 26px; align-content: start; }
 
-.note {
+.note { min-height: 340px; }
+.note section {
   display: grid;
   gap: 14px;
   align-content: start;
   justify-items: start;
-  min-height: 340px;
   & h2 { font-size: clamp(3rem, 7vw, 6.4rem); font-stretch: 62%; animation: coach-in 0.35s var(--out); }
   /* Moves are case-sensitive: b4 and B4 are different things. */
   & h2.san { text-transform: none; }
@@ -89,7 +90,7 @@
   .lesson-head > * { max-width: 100vw; min-width: 0; }
   .lesson-grid, .lesson-side { gap: 16px; min-width: 0; }
   .lesson-side > * { min-width: 0; }
-  .note { gap: 10px; }
+  .note section { gap: 10px; }
   .note h2 { font-size: 3rem; }
   .note p { font-size: 1.1rem; }
   .lesson-grid, .lesson-grid.spar { grid-template-columns: minmax(0, 1fr); }

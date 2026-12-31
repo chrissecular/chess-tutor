@@ -9,11 +9,26 @@ const TABS: { room: Room; also?: Room; label: string; to: string }[] = [
   { room: 'rematch', label: 'Rematch', to: href.rematch() },
 ]
 
+/** Where the back arrow goes from the rooms where phones give the board the whole screen. */
+const BACK: Partial<Record<Room, { label: string; to: string }>> = {
+  review: { label: 'Games', to: href.games },
+  lesson: { label: 'Openings', to: href.openings },
+  rematch: { label: 'Report', to: href.report },
+}
+
 export function TopBar({ room }: { room: Room }) {
   const { profile, soundOn, toggleSound, signOut } = useStore()
   if (room === 'title') return null
   return (
     <header className="topbar">
+      {BACK[room] && (
+        <a className="back display" href={BACK[room].to} aria-label={`Back to ${BACK[room].label}`}>
+          <svg viewBox="0 0 24 24" width="22" aria-hidden>
+            <path d="M16 4 6 12l10 8z" fill="currentColor" />
+          </svg>
+          <span>{BACK[room].label}</span>
+        </a>
+      )}
       <a className="logo display" href={href.title} aria-label="Chess Tutor, home">
         Chess<b>Tutor</b>
       </a>
