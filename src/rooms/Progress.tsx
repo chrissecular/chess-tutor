@@ -95,7 +95,7 @@ function Update({ entry, log, started }: { entry: Entry; log: Entry[]; started: 
         body: `You started on ${longDate.format(midnight(started))}. Your first weekly update will be here on ${weekday.format(midnight(weekDates(started, 2).from))}.`,
       }
     : headline(entry, than)
-  const { solved, lines } = entry.practice
+  const { solved, lines, won = 0 } = entry.practice
   const top = leaks[0]
   return (
     <section className="update">
@@ -109,7 +109,7 @@ function Update({ entry, log, started }: { entry: Entry; log: Entry[]; started: 
         </Punch>
         <p className="lede">{words.body}</p>
       </div>
-      {(total.games > 0 || solved > 0 || lines > 0) && (
+      {(total.games > 0 || solved > 0 || lines > 0 || won > 0) && (
         <div className="record slab" role="group" aria-label={entry.live ? 'This week so far' : `Week ${entry.week}`}>
           <Tile label={total.games === 1 ? 'Game' : 'Games'} value={total.games} />
           {total.games > 0 && <Tile label="Score" value={score(total)} suffix="%" was={old && score(old.total)} when={when} />}
@@ -122,6 +122,7 @@ function Update({ entry, log, started }: { entry: Entry; log: Entry[]; started: 
           )}
           {solved > 0 && <Tile label={solved === 1 ? 'Rematch won' : 'Rematches won'} value={solved} />}
           {lines > 0 && <Tile label={lines === 1 ? 'Opening line drilled' : 'Opening lines drilled'} value={lines} />}
+          {won > 0 && <Tile label={won === 1 ? 'Game won back' : 'Games won back'} value={won} />}
         </div>
       )}
       {checked > 0 && checked < total.games && (
@@ -359,8 +360,12 @@ const None = () => (
 function Row({ entry, than }: { entry: Entry; than: Entry | null }) {
   const { total, accuracy } = entry.insights
   const old = than?.insights
-  const { solved, lines } = entry.practice
-  const did = [solved && `${solved} ${solved === 1 ? 'rematch' : 'rematches'}`, lines && `${lines} ${lines === 1 ? 'line' : 'lines'}`].filter(Boolean)
+  const { solved, lines, won } = entry.practice
+  const did = [
+    solved && `${solved} ${solved === 1 ? 'rematch' : 'rematches'}`,
+    lines && `${lines} ${lines === 1 ? 'line' : 'lines'}`,
+    won && `${won} won back`,
+  ].filter(Boolean)
   const change = (value: number, was: number | null | undefined, digits = 0, fewer = false) =>
     was != null && <Change by={+value.toFixed(digits) - +was.toFixed(digits)} digits={digits} fewer={fewer} />
   return (

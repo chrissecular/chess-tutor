@@ -13,6 +13,7 @@ import { sound } from '../lib/sound'
 import { parseUci, toSan } from '../lib/tactics'
 import type { Analysis, Game, MoveClass, MoveReview } from '../lib/types'
 import { winChance } from '../lib/winChance'
+import { lastHold } from '../lib/won'
 import { href, replace, type Route } from '../router'
 import { liveEngine, useStore } from '../store'
 import { useWorkout, WorkoutCard } from './Workout'
@@ -336,7 +337,7 @@ function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysi
         ) : detour ? (
           <DetourCard detour={detour} before={mine(ply)} onBack={() => setDetour(null)} />
         ) : (
-          <Coach key={ply} game={game} analysis={analysis} move={move} mistakes={myMistakes.length} onShow={showLine} />
+          <Coach key={ply} game={game} analysis={analysis} move={move} mistakes={myMistakes.length} ended={new Chess(fens[ply]).isGameOver()} onShow={showLine} />
         )}
         <WinGraph analysis={analysis} me={game.me} ply={ply} onSeek={(p) => (setPlaying(false), seek(p, false))} />
         <MoveList moves={moves} ply={ply} onSeek={(p) => (setPlaying(false), seek(p))} />
@@ -362,12 +363,15 @@ function Coach({
   analysis,
   move,
   mistakes,
+  ended,
   onShow,
 }: {
   game: Game
   analysis: Analysis
   move: MoveReview | null
   mistakes: number
+  /** Mate or a draw on the board, so there's nothing left to play. */
+  ended: boolean
   onShow: (title: string, about: string, chance: number, fen: string, sans: string[]) => void
 }) {
   const [tip, setTip] = useState(false)
@@ -375,6 +379,7 @@ function Coach({
   if (!move) {
     const blunders = analysis.moves.filter((m) => m.color === game.me && m.cls === 'blunder').length
     const acc = analysis.accuracy
+    const hold = game.outcome === 'win' ? null : lastHold(game, analysis)
     return (
       <Fit className="coach">
         <section>
@@ -386,6 +391,13 @@ function Coach({
             ? `${mistakes} big ${mistakes === 1 ? 'mistake' : 'mistakes'} to look at. ${blunders ? 'Press play. When you blunder it stops, and you get to find the better move.' : 'Press play and watch it happen, or jump straight to the first one.'}`
             : 'No big mistakes from you in this one. Press play and enjoy it.'}
         </p>
+        {hold && (
+          <div className="coach-actions">
+            <a className="btn small yellow" href={href.finish(game.id)}>
+              Finish it from move {Math.floor(hold.ply / 2) + 1}
+            </a>
+          </div>
+        )}
         <dl>
           <div>
             <dt>Your accuracy</dt>
@@ -441,6 +453,13 @@ function Coach({
       </p>
       {rushed && <p className="rushed">You played this in {move.spent!.toFixed(0)} seconds with plenty of time left.</p>}
       {story && mine && <p className="habit slab">{story.habit}</p>}
+      {!story && !ended && (
+        <div className="coach-actions">
+          <a className="btn small ghost" href={href.finish(game.id, move.ply + 1)}>
+            Play from here
+          </a>
+        </div>
+      )}
       {story && (
         <div className="coach-actions">
           <button type="button" className="btn small yellow" onClick={() =>

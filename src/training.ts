@@ -12,6 +12,8 @@ interface Training {
   learned: Record<string, true>
   /** When each line was last played through, in milliseconds. */
   seen: Record<string, number>
+  /** Games you'd let slip and have since won here: when, in milliseconds, and the fewest moves taken back. */
+  finished: Record<string, { at: number; takeBacks: number }>
   /** "2026-12-31" -> what you got done that day, for the weekly log. */
   practice: Record<string, Practice>
   finishLesson(line: string): void
@@ -19,6 +21,7 @@ interface Training {
   /** Played through to the end, mistakes or not. */
   playThrough(line: string): void
   answer(position: string, right: boolean, streak: number): void
+  finishGame(id: string, takeBacks: number): void
 }
 
 const DAY = 86_400_000
@@ -28,7 +31,7 @@ const GAPS = [1, 3, 7, 21, 60]
 const practised = (practice: Record<string, Practice>, what: keyof Practice) => {
   const today = dayOf(new Date())
   const sofar = practice[today] ?? { solved: 0, lines: 0 }
-  return { ...practice, [today]: { ...sofar, [what]: sofar[what] + 1 } }
+  return { ...practice, [today]: { ...sofar, [what]: (sofar[what] ?? 0) + 1 } }
 }
 
 export const useTraining = create<Training>()(
@@ -38,6 +41,7 @@ export const useTraining = create<Training>()(
       rematches: {},
       learned: {},
       seen: {},
+      finished: {},
       bestStreak: 0,
       practice: {},
       finishLesson: (line) => set((s) => ({ learned: { ...s.learned, [line]: true }, practice: practised(s.practice, 'lines') })),
@@ -54,6 +58,12 @@ export const useTraining = create<Training>()(
             practice: right ? practised(s.practice, 'solved') : s.practice,
           }
         }),
+      finishGame: (id, takeBacks) =>
+        set((s) => ({
+          finished: { ...s.finished, [id]: { at: Date.now(), takeBacks: Math.min(takeBacks, s.finished[id]?.takeBacks ?? Infinity) } },
+          // Playing the same one again straight away is one game won back, not two.
+          practice: s.finished[id] && dayOf(new Date(s.finished[id].at)) === dayOf(new Date()) ? s.practice : practised(s.practice, 'won'),
+        })),
     }),
     { name: 'chess-tutor:training' },
   ),

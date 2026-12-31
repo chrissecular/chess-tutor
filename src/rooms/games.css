@@ -30,6 +30,16 @@
   & span > span { font-size: 0.94rem; color: #5d4f43; }
   &:hover span > span { color: var(--ink); }
 }
+.game-list .slipped {
+  color: var(--paper);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-content: center;
+  &::before { background: var(--ink); }
+  & span { font-size: 0.94rem; color: var(--paper-3); }
+  &:hover { color: var(--ink); }
+  &:hover span { color: var(--ink); }
+}
 .result { font-size: 1.9rem; font-stretch: 60%; }
 [data-result='loss'] .result { color: var(--red-2); }
 [data-result='win'] .result { color: #007a4b; }

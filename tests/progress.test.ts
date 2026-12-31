@@ -112,6 +112,10 @@ describe('the log', () => {
       { solved: 0, lines: 0 },
     ])
   })
+  it('counts games won back, and copes with days saved before there were any', () => {
+    const days = { '2026-03-05': { solved: 1, lines: 0 }, '2026-03-06': { solved: 0, lines: 0, won: 2 }, '2026-03-09': { solved: 0, lines: 1, won: 1 } }
+    expect(buildLog(library, analyses, days, STARTED, '2026-03-20')[2].practice).toEqual({ solved: 1, lines: 1, won: 3 })
+  })
   it('compares with the last week you played', () => {
     expect(previous(log, thisWeek)).toBe(first)
     expect(whenWas(thisWeek, first)).toBe('in week 1')
