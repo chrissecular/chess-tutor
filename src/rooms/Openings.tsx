@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { AnimatePresence, motion } from 'motion/react'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Board } from '../components/board/Board'
 import { Piece } from '../components/board/Piece'
 import { Fit, Pips, Punch } from '../components/ui'
@@ -88,8 +88,9 @@ function yourRecord(o: Opening, games: Game[]): Tally {
 
 function Profile({ opening, games }: { opening: Opening; games: Game[] }) {
   const record = useMemo(() => yourRecord(opening, games), [opening, games])
+  const letters = Math.max(...opening.name.split(/\s|(?<=-)/).map((word) => word.length))
   return (
-    <section className="profile" aria-live="polite">
+    <section className="profile" aria-live="polite" style={{ '--letters': letters } as CSSProperties}>
       <div className="mascot">
         <Suspense fallback={null}>
           <Mascot kind={opening.mascot} color={opening.side} id={opening.id} />

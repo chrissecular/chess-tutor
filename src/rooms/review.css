@@ -92,7 +92,7 @@
 .move-list {
   position: relative;
   max-height: 228px;
-  overflow-y: auto;
+  overflow: hidden auto;
   scrollbar-color: var(--ink-3) transparent;
   font-size: 1rem;
   & li { display: grid; grid-template-columns: 2.6em 1fr 1fr; align-items: center; }

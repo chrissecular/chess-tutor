@@ -8,7 +8,7 @@
   border: 5px solid var(--ink);
   background: var(--paper);
   color: var(--ink);
-  overflow: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   --focus: var(--blue);
   animation: account-in 0.45s var(--snap);
