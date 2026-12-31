@@ -1,0 +1,12 @@
+{
+  // How Cloudflare serves the site: the files from `npm run build`, with no server code.
+  // The custom domain is set in the Cloudflare dashboard, so it isn't listed here.
+  "name": "chess-tutor",
+  "compatibility_date": "2026-12-17",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    // Any address that isn't a file opens the app.
+    "not_found_handling": "single-page-application"
+  }
+}
