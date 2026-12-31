@@ -99,14 +99,6 @@ export function forkTargets(fen: string, from: Square): { piece: PieceKind; squa
   return targets.toSorted((a, b) => VALUE[b.piece] - VALUE[a.piece])
 }
 
-/** Same position with the other side to move; null when that would be illegal. */
-function passMove(fen: string): string | null {
-  const [board, turn, castling, , half, full] = fen.split(' ')
-  const chess = new Chess(fen)
-  if (chess.inCheck()) return null
-  return [board, turn === 'w' ? 'b' : 'w', castling, '-', half, full].join(' ')
-}
-
 export interface MistakeInput {
   fen: string
   fenAfter: string
@@ -146,8 +138,7 @@ export function diagnose(m: MistakeInput): Motif {
     if (wins - paid >= 2) {
       const story = { piece: victim.type, square: reply.to, material: wins - paid, leak: 'hanging' } as const
       if (played.to === reply.to) return { ...story, kind: paid ? 'bad-trade' : 'moved-into-danger' }
-      const passed = passMove(m.fen)
-      const alreadyLoose = passed && exchange(passed, reply.to, enemy) >= 2
+      const alreadyLoose = exchange(m.fen, reply.to, enemy) >= 2
       return { ...story, kind: alreadyLoose ? 'ignored-threat' : 'dropped-defence' }
     }
   }

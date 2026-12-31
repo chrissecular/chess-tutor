@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Board } from '../components/board/Board'
 import { Piece } from '../components/board/Piece'
+import { Safe } from '../components/Safe'
 import { Fit, Pips, Punch } from '../components/ui'
 import { OPENINGS, type Opening } from '../data/openings'
 import { score, type Tally } from '../lib/insights'
@@ -92,9 +93,11 @@ function Profile({ opening, games }: { opening: Opening; games: Game[] }) {
   return (
     <section className="profile" aria-live="polite" style={{ '--letters': letters } as CSSProperties}>
       <div className="mascot">
-        <Suspense fallback={null}>
-          <Mascot kind={opening.mascot} color={opening.side} id={opening.id} />
-        </Suspense>
+        <Safe quiet>
+          <Suspense fallback={null}>
+            <Mascot kind={opening.mascot} color={opening.side} id={opening.id} />
+          </Suspense>
+        </Safe>
       </div>
       <Fit className="profile-words" key={opening.id}>
         <div className="profile-head">

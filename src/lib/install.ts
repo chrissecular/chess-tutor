@@ -75,7 +75,11 @@ export function watchInstall() {
   const { markAdded } = useInstall.getState()
   const browser = browserFrom(navigator.userAgent, navigator.maxTouchPoints)
   // On Android the app and the browser share storage, so opening the app also clears the card from the website.
-  if (openedFromHomeScreen()) return markAdded()
+  if (openedFromHomeScreen()) {
+    // Browsers may clear a site's data when space runs short, unless it asks them not to. There's no copy of yours.
+    void navigator.storage?.persist?.().catch(() => {})
+    return markAdded()
+  }
   useInstall.setState({ browser, added: remembered() })
   if (browser !== 'android') return
   addEventListener('beforeinstallprompt', (e) => {

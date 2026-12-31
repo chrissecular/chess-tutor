@@ -18,6 +18,13 @@ const LEVELS = [
   { name: 'Brutal', rating: 2200, skill: 20, depth: 12 },
 ]
 
+interface Turn {
+  fen: string
+  last: { from: string; to: string } | null
+  /** Your win chance here, once the engine has looked. */
+  chance?: number
+}
+
 interface Slip {
   fen: string
   san: string
@@ -40,7 +47,7 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
     return chess.fen()
   }, [line])
 
-  const [history, setHistory] = useState<{ fen: string; last: { from: string; to: string } | null }[]>([{ fen: start, last: null }])
+  const [history, setHistory] = useState<Turn[]>([{ fen: start, last: null }])
   const [opened, setOpened] = useState(50)
   const [chance, setChance] = useState(50)
   const [slip, setSlip] = useState<Slip | null>(null)
@@ -111,6 +118,8 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
     if (!verdict) return
     const { was, now, best } = verdict
     setChance(now)
+    // Kept, so taking the move back puts the bar back too.
+    setHistory((h) => h.map((turn) => (turn.fen === from ? { ...turn, chance: was } : turn)))
     const drop = was - now
     if (drop >= THRESHOLD.mistake && best !== moved.from + moved.to + (moved.promotion ?? '')) {
       const cls = drop >= THRESHOLD.blunder ? 'blunder' : 'mistake'
@@ -128,6 +137,7 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
     checking.current?.abort()
     setSlip(null)
     setTone('plain')
+    setChance(history[at].chance ?? chance)
     setHistory(history.slice(0, at + 1))
   }
 

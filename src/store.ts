@@ -38,6 +38,8 @@ interface State {
   error: string | null
   /** The engine didn't load, or stopped. Everything being checked waits for `retryEngine`. */
   engineDown: boolean
+  /** The engine is taking a long time to download. */
+  engineSlow: boolean
   scan: Scan
   soundOn: boolean
 
@@ -78,7 +80,8 @@ const read = <T>(key: string, fallback: T): T => {
 let pool: EnginePool | undefined
 const cores = () => Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))
 const engineDown = () => useStore.setState({ engineDown: true })
-const enginePool = () => (pool ??= new EnginePool(cores(), workerTransport, engineDown))
+const engineSlow = (slow: boolean) => useStore.setState({ engineSlow: slow })
+const enginePool = () => (pool ??= new EnginePool(cores(), workerTransport, engineDown, engineSlow))
 
 let session = new AbortController()
 let scanning: AbortController | undefined
@@ -200,6 +203,7 @@ export const useStore = create<State>()((set, get) => {
     months: { done: 0, total: 0 },
     error: null,
     engineDown: false,
+    engineSlow: false,
     scan: { running: false, done: 0, total: 0, current: 0 },
     soundOn: read(SOUND_KEY, true),
 
@@ -313,9 +317,11 @@ export const useStore = create<State>()((set, get) => {
     },
 
     retryEngine() {
-      set({ engineDown: false })
-      pool?.restart()
-      live?.restart()
+      set({ engineDown: false, engineSlow: false })
+      for (const engines of [pool, live]) {
+        engines?.reload()
+        engines?.restart()
+      }
     },
 
     toggleSound() {
@@ -334,7 +340,7 @@ export const hasUpdate = ({ progress }: State) => !!progress && finishedWeeks(pr
 
 /** A second engine for live questions, so the background scan never makes you wait. */
 let live: EnginePool | undefined
-export const liveEngine = () => (live ??= new EnginePool(1, workerTransport, engineDown))
+export const liveEngine = () => (live ??= new EnginePool(1, workerTransport, engineDown, engineSlow))
 
 const message = (error: unknown) =>
   error instanceof ChessComError ? error.message : 'Something went wrong loading your games. Try again.'
