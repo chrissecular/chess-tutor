@@ -21,7 +21,7 @@ export default function Title(_: { route: Route }) {
     if (same || (await signIn(name))) {
       setDive(true)
       // Once a week, there's an update to open first.
-      const to = hasUpdate(useStore.getState()) ? href.progress : href.report
+      const to = hasUpdate(useStore.getState()) ? href.progress : href.today
       setTimeout(() => go(to), 420)
     }
   }

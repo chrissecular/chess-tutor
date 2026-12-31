@@ -1,14 +1,9 @@
+import { PIECE_NAME } from './names'
 import type { PieceKind } from './pieceShapes'
-import type { LeakId, MoveClass, MoveReview } from './types'
+import type { LeakId, MoveClass, MoveReview, Phase } from './types'
+import { reason, type Idea } from './why'
 
-export const PIECE_NAME: Record<PieceKind, string> = {
-  p: 'pawn',
-  n: 'knight',
-  b: 'bishop',
-  r: 'rook',
-  q: 'queen',
-  k: 'king',
-}
+export { PIECE_NAME }
 
 export const CLASS_LABEL: Record<MoveClass, string> = {
   book: 'Book move',
@@ -149,16 +144,119 @@ export function explain(move: MoveReview, who = 'You'): Explanation | null {
         habit: 'Pawns count too. Check that each one still has a defender.',
       }
     case 'drift':
+      return why(move, you)
+  }
+}
+
+const HABIT: Record<Phase, string> = {
+  opening: 'In the opening: develop a new piece, fight for the centre, get the king safe.',
+  middlegame: 'No plan? Find the worst-placed piece and improve it.',
+  endgame: 'In the endgame, use the king and push passed pawns.',
+}
+
+/** What a move does, to follow its name: "Nf3 hits the rook on e1". */
+function does(i: Idea): string {
+  switch (i.kind) {
+    case 'castle':
+      return 'gets the king safe'
+    case 'pawn':
+      return `takes the pawn on ${i.square}`
+    case 'offer':
+      return `offers to trade ${PIECE_NAME[i.piece!]}s`
+    case 'trade':
+      return i.piece === 'p' ? `swaps pawns on ${i.square}` : i.piece === 'q' ? 'trades queens' : `trades off the ${PIECE_NAME[i.piece!]} on ${i.square}`
+    case 'hit':
+      return `hits the ${PIECE_NAME[i.piece!]} on ${i.square}`
+    case 'check':
+      return 'comes with check'
+    case 'develop':
+      return `brings out a ${PIECE_NAME[i.piece!]}`
+    case 'centre':
+      return 'fights for the centre'
+    case 'file':
+      return `takes the ${i.square}-file for the rook`
+    case 'passer':
+      return 'pushes a passed pawn'
+    case 'king':
+      return 'brings the king into the game'
+  }
+}
+
+/** Mistakes where nothing can simply be taken. */
+function why(move: MoveReview, you: boolean): Explanation {
+  const best = move.bestLine[0]
+  const reply = move.reply[0]
+  const your = you ? 'your' : 'their'
+  const found = reason(move)
+  const habit = HABIT[move.phase]
+  const prey = (ts: { piece?: PieceKind; to: string }[], whose: string) => list(ts.map((t) => `${whose} ${PIECE_NAME[t.piece!]} on ${t.to}`))
+
+  switch (found.kind) {
+    case 'allowed-threat': {
+      const { threats, lost, at, how } = found
+      const mate = threats.find((t) => t.kind === 'mate')
+      const cause = lost
+        ? lost.by === 'blocked'
+          ? `${move.san} shut ${your} ${PIECE_NAME[lost.piece]} out of ${at}. Now `
+          : `${your[0].toUpperCase() + your.slice(1)} ${PIECE_NAME[lost.piece]} was guarding ${at}. Now `
+        : `After ${move.san}, `
+      const threat = mate ? `${reply} threatens mate with ${mate.san}` : `${reply} attacks ${prey(threats, your)}${threats.length > 1 ? ' at once' : ''}`
+      const cure = { first: `${best} gets there first.`, covered: `${best} keeps ${at} covered.`, avoided: `${best} avoids that.` }[how]
       return {
-        title: move.phase === 'endgame' ? 'Endgame slip' : 'Lost the thread',
-        body: `Nothing drops off the board, but ${move.san} hands over the initiative. The engine wanted ${best}, with the idea ${line(move.bestLine)}.`,
-        habit:
-          move.phase === 'opening'
-            ? 'In the opening: develop a new piece, fight for the centre, get the king safe.'
-            : move.phase === 'endgame'
-              ? 'In the endgame, use the king and push passed pawns.'
-              : 'No plan? Find the worst-placed piece and improve it.',
+        title: mate ? 'Let a mate threat in' : threats.length > 1 ? 'Opened the door' : `Let them hit the ${PIECE_NAME[threats[0].piece!]}`,
+        body: `${cause}${threat}. ${cure}`,
+        habit: lost?.by === 'blocked' ? 'Before you push or place a piece, check which of your own lines it closes.' : `Before you move, picture ${you ? 'your opponent’s' : 'the'} best reply and what it attacks.`,
       }
+    }
+    case 'missed-threat': {
+      const mate = found.threats.find((t) => t.kind === 'mate')
+      return {
+        title: mate ? 'Missed a mate threat' : 'Missed an attacking move',
+        body: mate
+          ? `${best} threatens mate with ${mate.san}, and ${you ? 'your opponent has' : 'you have'} to deal with it. ${move.san} lets the chance go.`
+          : `${best} attacks ${prey(found.threats, 'the')}${found.threats.length > 1 ? ' at once' : ''}. ${move.san} gives ${you ? 'your opponent' : 'you'} time to breathe.`,
+        habit: 'Look for moves that make a threat. They leave the other side fewer choices.',
+      }
+    }
+    case 'free':
+      return {
+        title: 'Passed up a pawn',
+        body: `${best} takes the pawn on ${found.square}. ${move.san} ${found.worse ? `leaves it there and loses more: ${line(move.reply, 8)}` : 'leaves it there'}.`,
+        habit: 'Pawns count too. Look at every capture before you settle on a quiet move.',
+      }
+    case 'costs':
+      return {
+        title: found.material >= 2 ? 'Loses material slowly' : 'Loses a pawn slowly',
+        body: `In the engine’s line, ${move.san} costs ${you ? 'you ' : ''}${worth(found.material)} a few moves later: ${line(move.reply, found.plies)}. ${best} avoids it.`,
+        habit: 'Follow the captures to the end before you decide a position is safe.',
+      }
+    case 'hunt':
+      return found.mine
+        ? {
+            title: 'Missed a king hunt',
+            body: `${best} starts a run of checks: ${line(move.bestLine, found.plies)}. ${move.san} lets the king get comfortable.`,
+            habit: 'When a king is short of cover, look at every check before anything else.',
+          }
+        : {
+            title: 'Left the king open',
+            body: `After ${move.san}, ${your} king gets chased: ${line(move.reply, found.plies)}. ${best} was safer.`,
+            habit: `Before you grab something, look at every check ${you ? 'your opponent has' : 'you have'}.`,
+          }
+    case 'idea': {
+      const lost = `${move.drop.toFixed(0)} points`
+      const { best: b, reply: r } = found
+      const title = move.phase === 'endgame' ? 'Endgame slip' : b?.kind === 'castle' ? 'Castle first' : 'A better move was there'
+      const cost = `Nothing is lost on the spot after ${move.san}, but it costs ${lost} of win chance.`
+      const body =
+        b && r
+          ? `${best} ${does(b)}. After ${move.san}, ${reply} ${does(r)}.`
+          : b
+            ? `${best} ${does(b)}. ${cost}`
+            : r
+              ? `After ${move.san}, ${reply} ${does(r)}. ${best} was stronger.`
+              : `${cost} The engine’s plan was ${line(move.bestLine)}.`
+      return { title, body, habit }
+    }
   }
 }
 

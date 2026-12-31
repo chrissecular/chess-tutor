@@ -11,6 +11,7 @@ import Title from './rooms/Title'
 
 const ROOMS: Record<Room, ComponentType<{ route: Route }>> = {
   title: Title,
+  today: lazy(() => import('./rooms/Today')),
   report: lazy(() => import('./rooms/Report')),
   progress: lazy(() => import('./rooms/Progress')),
   trophies: lazy(() => import('./rooms/Trophies')),
@@ -43,7 +44,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <PieceDefs />
-      <TopBar room={shown.room} />
+      <TopBar room={shown.room} route={shown} />
       <WorkStrip room={shown.room} />
       <main>
         <Safe key={shown.room}>

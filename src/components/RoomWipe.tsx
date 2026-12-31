@@ -5,6 +5,7 @@ import './ui.css'
 
 const COLOR: Record<Room, string> = {
   title: '#ffc800',
+  today: '#ffc800',
   report: '#fff8e6',
   progress: '#fff8e6',
   trophies: '#17120f',

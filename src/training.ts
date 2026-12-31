@@ -10,10 +10,14 @@ interface Training {
   rematches: Record<string, { level: number; due: number }>
   bestStreak: number
   learned: Record<string, true>
+  /** When each line was last played through, in milliseconds. */
+  seen: Record<string, number>
   /** "2026-12-31" -> what you got done that day, for the weekly log. */
   practice: Record<string, Practice>
   finishLesson(line: string): void
   finishDrill(line: string): void
+  /** Played through to the end, mistakes or not. */
+  playThrough(line: string): void
   answer(position: string, right: boolean, streak: number): void
 }
 
@@ -33,11 +37,13 @@ export const useTraining = create<Training>()(
       drills: {},
       rematches: {},
       learned: {},
+      seen: {},
       bestStreak: 0,
       practice: {},
       finishLesson: (line) => set((s) => ({ learned: { ...s.learned, [line]: true }, practice: practised(s.practice, 'lines') })),
       finishDrill: (line) =>
         set((s) => ({ drills: { ...s.drills, [line]: (s.drills[line] ?? 0) + 1 }, practice: practised(s.practice, 'lines') })),
+      playThrough: (line) => set((s) => ({ seen: { ...s.seen, [line]: Date.now() } })),
       answer: (position, right, streak) =>
         set((s) => {
           const level = right ? (s.rematches[position]?.level ?? 0) + 1 : 0

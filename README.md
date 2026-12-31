@@ -22,13 +22,14 @@ Then open the address it prints.
 
 | Room | What it does |
 | --- | --- |
+| **Today** | Three short rounds a day, picked for you: the worst moment of your last game, five rematches from your costliest habit, and an opening line you've been getting wrong. It's where the app opens once you've signed in |
 | **Report** | Names your costliest habit, then breaks down mistakes by type, game phase, time spent and opening |
 | **Progress** | An update each week on how you played, a log of every week since you started, and whether each kind of mistake is going away |
 | **Games** | Every game you've played. Open one to watch it back with win chance as health bars and a coach explaining each mistake. When you blunder, it stops, takes the move back and asks you to find a better one. Drag a piece at any point to try your own idea |
 | **Openings** | 12 openings, 36 lines, and a reason for every move. Learn a line, play it from memory, then play it out against Stockfish |
-| **Rematch** | Your own mistakes as puzzles. Solved ones come back after 1, 3, 7, 21 and 60 days |
+| **Rematch** | Your own mistakes as puzzles, ten at a time, with a hint if you're stuck. Solved ones come back after 1, 3, 7, 21 and 60 days |
 
-On a phone, every room fits one screen: the Report turns into pages you swipe, Progress and the Games list scroll down, and the board sizes itself around the words.
+On a phone, every room fits one screen: the Report turns into pages you swipe, Today, Progress and the Games list scroll down, and the board sizes itself around the words.
 
 To keep it on a phone like an app, tap **Get the app** on the title screen. It shows the steps for that phone's browser, and it's gone once you open Chess Tutor from the Home Screen. On an iPhone the app keeps its own saved games, separate from Safari's.
 
@@ -46,6 +47,7 @@ To count only some of your games, click your name in the top bar and set the dat
 2. Scores become win chances, so dropping a pawn counts for more in an equal game than in a won one.
 3. Losing 5, 10 or 15 points of win chance makes a move an inaccuracy, a mistake or a blunder.
 4. Each one is matched to a cause: a hung piece, a missed fork, a bad trade, a lost defender and so on. See `src/lib/tactics.ts`.
+5. When no single capture explains it, the coach looks for a quieter reason: a threat you allowed or passed up, a pawn left on the board, material that goes a few moves later, or a king about to be chased. If there's none, it says so and tells you what the better move was for. See `src/lib/why.ts`.
 
 Causes are worked out by rules, so now and then one will be labelled oddly. The engine's best move and the size of the drop don't depend on the label.
 

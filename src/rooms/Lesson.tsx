@@ -5,6 +5,7 @@ import { Fit, Notice, Pick, Punch, Slam, useSlam } from '../components/ui'
 import { openingById, type Opening, type OpeningLine } from '../data/openings'
 import { sound } from '../lib/sound'
 import { href, replace, type Route } from '../router'
+import { useToday } from '../today'
 import { useTraining } from '../training'
 import { Spar } from './Spar'
 import './lesson.css'
@@ -22,12 +23,17 @@ export default function Lesson({ route }: { route: Route }) {
       </div>
     )
   }
-  return <Trainer key={opening.id} opening={opening} startLine={route.sub} />
+  return <Trainer key={opening.id} opening={opening} startLine={route.sub} today={route.today} />
 }
 
-function Trainer({ opening, startLine }: { opening: Opening; startLine?: string }) {
+function Trainer({ opening, startLine, today = false }: { opening: Opening; startLine?: string; today?: boolean }) {
   const [lineId, setLineId] = useState(startLine ?? opening.lines[0].id)
-  const [mode, setMode] = useState<Mode>('learn')
+  // One of today's rounds, and you've seen it before: straight from memory.
+  const [mode, setMode] = useState<Mode>(() => {
+    const { learned, drills } = useTraining.getState()
+    const key = `${opening.id}/${startLine}`
+    return today && (learned[key] || drills[key]) ? 'drill' : 'learn'
+  })
   const [round, setRound] = useState(0)
   const { learned, drills } = useTraining()
   const line = opening.lines.find((l) => l.id === lineId) ?? opening.lines[0]
@@ -79,6 +85,7 @@ function Trainer({ opening, startLine }: { opening: Opening; startLine?: string 
           line={line}
           mode={mode}
           onMode={start}
+          today={today && line.id === startLine}
           onNext={nextLine ? () => choose(nextLine.id) : undefined}
         />
       )}
@@ -90,16 +97,18 @@ function Drill({
   opening,
   line,
   mode,
+  today,
   onMode,
   onNext,
 }: {
   opening: Opening
   line: OpeningLine
   mode: 'learn' | 'drill'
+  today: boolean
   onMode: (m: Mode) => void
   onNext?: () => void
 }) {
-  const { finishLesson, finishDrill } = useTraining()
+  const { finishLesson, finishDrill, playThrough } = useTraining()
   const [at, setAt] = useState(0)
   const [misses, setMisses] = useState(0)
   const [stuck, setStuck] = useState(0)
@@ -144,6 +153,8 @@ function Drill({
     const key = `${opening.id}/${line.id}`
     if (mode === 'learn') finishLesson(key)
     else if (misses === 0) finishDrill(key)
+    playThrough(key)
+    if (today) useToday.getState().finish('line')
     const timer = setTimeout(() => {
       if (mode === 'learn') hit({ text: 'Line complete', tone: 'yellow' }, 1100)
       else if (misses === 0) hit({ text: 'Perfect', sub: 'No mistakes', tone: 'good' }, 1300)
@@ -234,9 +245,15 @@ function Drill({
                     </button>
                   )
                 )}
-                <button type="button" className="btn ghost" onClick={() => onMode('spar')}>
-                  Play it out
-                </button>
+                {today ? (
+                  <a className="btn ghost" href={href.today}>
+                    Back to today
+                  </a>
+                ) : (
+                  <button type="button" className="btn ghost" onClick={() => onMode('spar')}>
+                    Play it out
+                  </button>
+                )}
                 {mode === 'learn' && (
                   <button type="button" className="btn ghost tip-toggle" aria-pressed={tip} onClick={() => setTip(!tip)}>
                     {tip ? 'Back' : 'Plan'}

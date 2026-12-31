@@ -1,11 +1,12 @@
 import { useCabinet } from '../cabinet'
 import { rangeLabel } from '../lib/range'
-import { href, type Room } from '../router'
+import { href, type Room, type Route } from '../router'
 import { hasUpdate, useStore } from '../store'
 import { Mark } from './Mark'
 import './topbar.css'
 
 const TABS: { room: Room; also?: Room; label: string; to: string }[] = [
+  { room: 'today', label: 'Today', to: href.today },
   { room: 'report', label: 'Report', to: href.report },
   { room: 'progress', also: 'trophies', label: 'Progress', to: href.progress },
   { room: 'games', also: 'review', label: 'Games', to: href.games },
@@ -20,19 +21,20 @@ const BACK: Partial<Record<Room, { label: string; to: string }>> = {
   rematch: { label: 'Report', to: href.report },
 }
 
-export function TopBar({ room }: { room: Room }) {
+export function TopBar({ room, route }: { room: Room; route: Route }) {
   const { profile, range, soundOn, toggleSound } = useStore()
   const update = useStore(hasUpdate)
   const trophies = useCabinet((s) => s.unseen.length > 0)
+  const back = route.today && BACK[room] ? { label: 'Today', to: href.today } : BACK[room]
   if (room === 'title') return null
   return (
     <header className="topbar">
-      {BACK[room] && (
-        <a className="back display" href={BACK[room].to} aria-label={`Back to ${BACK[room].label}`}>
+      {back && (
+        <a className="back display" href={back.to} aria-label={`Back to ${back.label}`}>
           <svg viewBox="0 0 24 24" width="22" aria-hidden>
             <path d="M16 4 6 12l10 8z" fill="currentColor" />
           </svg>
-          <span>{BACK[room].label}</span>
+          <span>{back.label}</span>
         </a>
       )}
       <a className="logo display" href={href.title} aria-label="Chess Tutor, home">

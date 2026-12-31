@@ -199,7 +199,8 @@ export const useStore = create<State>()((set, get) => {
     progress: null,
     accountOpen: false,
     analyses: new Map(),
-    loading: 'idle',
+    // A returning player is signed in again as soon as the page opens.
+    loading: read<Profile | null>(PROFILE_KEY, null) ? 'profile' : 'idle',
     months: { done: 0, total: 0 },
     error: null,
     engineDown: false,
@@ -213,28 +214,35 @@ export const useStore = create<State>()((set, get) => {
       session = new AbortController()
       const { signal } = session
       const remembered = get().profile
+      const known = remembered?.username.toLowerCase() === username.trim().toLowerCase() ? remembered : null
       set({ loading: 'profile', error: null })
-      try {
-        let profile: Profile
-        try {
-          profile = await fetchProfile(username, signal)
-        } catch (error) {
-          // Offline is fine if we already know this player: show what's saved.
-          const known = remembered?.username.toLowerCase() === username.trim().toLowerCase() ? remembered : null
-          if (!known || (error instanceof ChessComError && error.kind === 'not-found')) throw error
-          profile = known
-        }
+      const show = async (profile: Profile) => {
         const user = profile.username.toLowerCase()
         const [library, analyses] = await Promise.all([
           db.loadGames(user).catch(() => []),
           db.loadAnalyses(user).catch(() => []),
         ])
         signal.throwIfAborted()
-        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
         const progress = read<Progress | null>(progressKey(user), null) ?? saveProgress(user, { started: today(), seen: 0 })
         set({ profile, progress, range: rangeFor(user), analyses: new Map(analyses.map((a) => [a.id, a])) })
         setLibrary(newestFirst(library))
-        refresh(user, signal)
+      }
+      try {
+        // What's saved here needn't wait for chess.com.
+        if (known) await show(known)
+        let profile: Profile
+        try {
+          profile = await fetchProfile(username, signal)
+        } catch (error) {
+          // Offline is fine if we already know this player.
+          if (!known || (error instanceof ChessComError && error.kind === 'not-found')) throw error
+          profile = known
+        }
+        signal.throwIfAborted()
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
+        if (known) set({ profile })
+        else await show(profile)
+        refresh(profile.username.toLowerCase(), signal)
         return true
       } catch (error) {
         if (!signal.aborted) set({ loading: 'idle', error: message(error) })

@@ -1,14 +1,17 @@
 import { useSyncExternalStore } from 'react'
 
-export type Room = 'title' | 'report' | 'progress' | 'trophies' | 'games' | 'review' | 'openings' | 'lesson' | 'rematch'
+export type Room = 'title' | 'today' | 'report' | 'progress' | 'trophies' | 'games' | 'review' | 'openings' | 'lesson' | 'rematch'
 export interface Route {
   room: Room
   id?: string
   sub?: string
+  /** Opened as one of today's rounds. */
+  today?: boolean
 }
 
 const ROOMS: Record<string, Room> = {
   '': 'title',
+  today: 'today',
   report: 'report',
   progress: 'progress',
   trophies: 'trophies',
@@ -19,13 +22,16 @@ const ROOMS: Record<string, Room> = {
   rematch: 'rematch',
 }
 
-function parse(hash: string): Route {
-  const [head, id, sub] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
-  return { room: ROOMS[head] ?? 'title', id, sub }
+export function parse(hash: string): Route {
+  const parts = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
+  const today = parts.length > 1 && parts.at(-1) === 'today'
+  const [head, id, sub] = today ? parts.slice(0, -1) : parts
+  return { room: ROOMS[head] ?? 'title', id, sub, today }
 }
 
 export const href = {
   title: '#/',
+  today: '#/today',
   report: '#/report',
   progress: '#/progress',
   trophies: (id?: string) => `#/trophies${id ? `/${id}` : ''}`,
@@ -34,6 +40,8 @@ export const href = {
   openings: '#/openings',
   opening: (id: string, line?: string) => `#/opening/${id}${line ? `/${line}` : ''}`,
   rematch: (leak?: string) => `#/rematch${leak ? `/${leak}` : ''}`,
+  /** The same place, opened as one of today's rounds. */
+  round: (to: string) => `${to}/today`,
 }
 
 let hash = location.hash
