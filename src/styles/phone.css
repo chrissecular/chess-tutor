@@ -310,7 +310,7 @@
     & .rc-plot { height: clamp(130px, 30dvh, 280px); }
 
     /* Progress: a log only gets longer, so this one scrolls down */
-    & .room.progress { overflow: hidden auto; overscroll-behavior: contain; align-content: start; gap: 40px; padding-bottom: calc(var(--nav) + 28px); }
+    & :is(.room.progress, .room.trophies) { overflow: hidden auto; overscroll-behavior: contain; align-content: start; gap: 40px; padding-bottom: calc(var(--nav) + 28px); }
     & .update { gap: 18px; padding-top: 2px; }
     & .update-words { gap: 10px; }
     & .update-words h1 { font-size: 3.1rem; }
@@ -326,6 +326,10 @@
     & .log tbody th { font-size: 1rem; }
     & .log tbody th small { font-size: 0.82rem; }
     & .log .change { font-size: 0.8rem; }
+
+    & .cabinet-head { gap: 10px; }
+    & .cabinet-head h1 { font-size: 3.1rem; }
+    & .block .btn.more { margin-left: 4px; }
 
     /* Games: the frame stays put and only the list moves */
     & .games { grid-template: 'title check' auto 'show show' auto 'list list' minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 10px; }

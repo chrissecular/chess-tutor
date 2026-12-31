@@ -36,6 +36,8 @@ Your 20 newest games are checked automatically, and so are up to 20 from each of
 
 Chess Tutor notes the day you first sign in, and your weeks count from then. When one ends, a red mark on **Progress** says its update is ready. Mistakes are counted per checked game, so a busy week doesn't look like a bad one, and a change is only called a trend when it's bigger than luck would explain. The log is worked out from your saved games and compared with the last 20 you played before you started. It's kept on one device. To see it on another, set the date you started at the bottom of Progress there.
 
+There are 50 trophies to win, for milestones, checkmates, clean games, rating, practice and steady improvement. **Open the cabinet** on Progress shows them all. Click one to see what it takes, when you won it and the game that did it. Games you played before you started here count too, and those trophies carry the date of the game. For practice done before the cabinet existed there's no date to find, so it says "by" the day it was noticed. Once won, a trophy is never taken away. They're kept on one device, like the log.
+
 To count only some of your games, click your name in the top bar and set the dates. Everything then works from those games, and older months aren't downloaded. The dates are saved in your browser, separately for each username.
 
 ## How it decides what went wrong

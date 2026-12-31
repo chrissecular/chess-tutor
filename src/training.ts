@@ -53,4 +53,10 @@ export const useTraining = create<Training>()(
   ),
 )
 
+/** How many times running you've beaten a position, and when you last did, in Unix seconds. */
+export const beaten = (rematches: Training['rematches']) =>
+  Object.values(rematches)
+    .filter((r) => r.level > 0)
+    .map(({ level, due }) => ({ times: level, at: (due - GAPS[Math.min(level, GAPS.length) - 1] * DAY) / 1000 }))
+
 export const isDue = (r: { due: number } | undefined) => !r || r.due <= Date.now()
