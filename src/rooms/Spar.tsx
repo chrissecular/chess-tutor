@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Board, type BoardHandle, type BoardMove, type Tone } from '../components/board/Board'
 import { Choice, Fit, HealthBars, Slam, useSlam } from '../components/ui'
 import type { Opening, OpeningLine } from '../data/openings'
+import { weigh } from '../lib/judge'
 import { sound } from '../lib/sound'
 import { parseUci, toSan } from '../lib/tactics'
 import type { Color } from '../lib/types'
@@ -45,6 +46,9 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
   const [slip, setSlip] = useState<Slip | null>(null)
   const [tone, setTone] = useState<Tone>('plain')
   const board = useRef<BoardHandle>(null)
+  /** Cancels the check on your last move, so a late engine answer can't scold you for one you've undone. */
+  const checking = useRef<AbortController>(null)
+  useEffect(() => () => checking.current?.abort(), [])
   const { message, hit } = useSlam()
 
   const here = history.at(-1)!
@@ -102,18 +106,16 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
     const moved = next.move(m)
     setSlip(null)
     setHistory((h) => [...h, { fen: next.fen(), last: m }])
-    const [before, after] = await Promise.all([
-      liveEngine().search(from, { depth: 12 }),
-      next.isGameOver() ? null : liveEngine().search(next.fen(), { depth: 12 }),
-    ])
-    const was = winChance(before.lines[0].score)
-    const now = after ? 100 - winChance(after.lines[0].score) : next.isCheckmate() ? 100 : 50
+    checking.current = new AbortController()
+    const verdict = await weigh(from, next, liveEngine(), checking.current.signal)
+    if (!verdict) return
+    const { was, now, best } = verdict
     setChance(now)
     const drop = was - now
-    if (drop >= THRESHOLD.mistake && before.best !== moved.from + moved.to + (moved.promotion ?? '')) {
+    if (drop >= THRESHOLD.mistake && best !== moved.from + moved.to + (moved.promotion ?? '')) {
       const cls = drop >= THRESHOLD.blunder ? 'blunder' : 'mistake'
       setTone(cls)
-      setSlip({ fen: from, san: moved.san, best: toSan(from, [before.best!])[0], drop })
+      setSlip({ fen: from, san: moved.san, best: toSan(from, [best!])[0], drop })
       hit({ text: cls === 'blunder' ? 'Blunder' : 'Mistake', sub: `You lose ${drop.toFixed(0)} points`, tone: cls })
       board.current?.shake()
       sound.blunder()
@@ -123,6 +125,7 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
   const takeBack = () => {
     const at = history.findLastIndex((h, i) => i < history.length - 1 && h.fen.split(' ')[1] === you)
     if (at < 0) return
+    checking.current?.abort()
     setSlip(null)
     setTone('plain')
     setHistory(history.slice(0, at + 1))
@@ -176,7 +179,7 @@ export function Spar({ opening, line, onQuit }: { opening: Opening; line: Openin
           )}
           <div className="note-actions">
             {over ? (
-              <button type="button" className="btn yellow" onClick={() => (setHistory([{ fen: start, last: null }]), setChance(opened), setSlip(null), setTone('plain'))}>
+              <button type="button" className="btn yellow" onClick={() => (checking.current?.abort(), setHistory([{ fen: start, last: null }]), setChance(opened), setSlip(null), setTone('plain'))}>
                 Start again
               </button>
             ) : (
