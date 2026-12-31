@@ -6,6 +6,7 @@ import './ui.css'
 const COLOR: Record<Room, string> = {
   title: '#ffc800',
   report: '#fff8e6',
+  progress: '#fff8e6',
   games: '#fff8e6',
   review: '#17120f',
   openings: '#1f3fff',

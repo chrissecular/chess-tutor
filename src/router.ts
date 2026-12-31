@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export type Room = 'title' | 'report' | 'games' | 'review' | 'openings' | 'lesson' | 'rematch'
+export type Room = 'title' | 'report' | 'progress' | 'games' | 'review' | 'openings' | 'lesson' | 'rematch'
 export interface Route {
   room: Room
   id?: string
@@ -10,6 +10,7 @@ export interface Route {
 const ROOMS: Record<string, Room> = {
   '': 'title',
   report: 'report',
+  progress: 'progress',
   games: 'games',
   game: 'review',
   openings: 'openings',
@@ -25,6 +26,7 @@ function parse(hash: string): Route {
 export const href = {
   title: '#/',
   report: '#/report',
+  progress: '#/progress',
   games: '#/games',
   game: (id: string, ply?: number) => `#/game/${encodeURIComponent(id)}${ply === undefined ? '' : `/${ply}`}`,
   openings: '#/openings',

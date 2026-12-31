@@ -1,0 +1,102 @@
+.progress { display: grid; gap: clamp(48px, 7vw, 88px); }
+.update { display: grid; gap: 26px; justify-items: start; padding-top: 18px; }
+.update-words { display: grid; gap: 16px; }
+.update-words h1 { font-size: clamp(3.2rem, 9.5vw, 8.4rem); }
+.update-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-weight: 650;
+  & strong {
+    padding: 3px 14px;
+    background: var(--yellow);
+    transform: skewX(var(--slant));
+    font-weight: 800;
+  }
+}
+.update .record { justify-self: stretch; }
+.small-print { font-size: 0.94rem; line-height: 1.4; color: #5d4f43; max-width: 62ch; }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+.next .fix strong { display: block; }
+
+.change {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 550;
+  line-height: 1.25;
+  & b { font-weight: 800; }
+  &[data-tone='good'] b { color: #007a4b; }
+  &[data-tone='bad'] b { color: var(--red-2); }
+}
+.record .change {
+  margin-top: 5px;
+  color: var(--paper-3);
+  & b { color: var(--paper); }
+  &[data-tone='good'] b { color: #3ddc97; }
+  &[data-tone='bad'] b { color: #ff8a7d; }
+}
+
+.habits { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 34px clamp(32px, 5vw, 72px); }
+.habits li { display: grid; gap: 4px; align-content: start; }
+.habit-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  & a { padding-block: 9px; font-size: 1.12rem; font-weight: 750; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+}
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 10px;
+  background: var(--paper-3);
+  font-size: 0.86rem;
+  font-weight: 750;
+  white-space: nowrap;
+  &[data-trend='dropping'] { background: var(--good); }
+  &[data-trend='rising'] { background: var(--red-2); color: var(--paper); }
+}
+
+.log {
+  width: 100%;
+  max-width: 1080px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  & th, & td { padding: 13px 18px 13px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--paper-3); }
+  & thead th { font-size: 0.88rem; font-weight: 600; color: #6b5c4e; padding-block: 4px; border-bottom: 2px solid var(--ink); }
+  & tbody th { font-size: 1.08rem; font-weight: 750; }
+  & tbody th small { display: block; font-size: 0.9rem; font-weight: 500; line-height: 1.35; color: #5d4f43; }
+  & td { font-size: 1.16rem; font-weight: 700; }
+  & td .change { margin-top: 2px; }
+  & td.wide { font-size: 1rem; font-weight: 550; }
+  & .narrow { display: none; }
+  & [data-live] > * { background: var(--paper-2); }
+  & [data-live] > :first-child { box-shadow: -12px 0 var(--paper-2); }
+  & [data-before] > * { border-bottom: 2px solid var(--ink); }
+}
+
+.started {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  & label { font-weight: 700; }
+  & div { display: flex; align-items: center; gap: 16px; }
+  & input {
+    height: 48px;
+    padding: 0 10px;
+    border: 3px solid var(--ink);
+    border-radius: 0;
+    background: #fff;
+    /* 16px or more, or iOS zooms the page. */
+    font-size: 16px;
+    font-weight: 600;
+    appearance: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .log .wide { display: none; }
+  .log .narrow { display: inline; }
+}

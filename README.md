@@ -23,15 +23,18 @@ Then open the address it prints.
 | Room | What it does |
 | --- | --- |
 | **Report** | Names your costliest habit, then breaks down mistakes by type, game phase, time spent and opening |
+| **Progress** | An update each week on how you played, a log of every week since you started, and whether each kind of mistake is going away |
 | **Games** | Every game you've played. Open one to watch it back with win chance as health bars and a coach explaining each mistake. When you blunder, it stops, takes the move back and asks you to find a better one. Drag a piece at any point to try your own idea |
 | **Openings** | 12 openings, 36 lines, and a reason for every move. Learn a line, play it from memory, then play it out against Stockfish |
 | **Rematch** | Your own mistakes as puzzles. Solved ones come back after 1, 3, 7, 21 and 60 days |
 
-On a phone, every room fits one screen: the Report turns into pages you swipe, and the board sizes itself around the words.
+On a phone, every room fits one screen: the Report turns into pages you swipe, Progress and the Games list scroll down, and the board sizes itself around the words.
 
 To keep it on a phone like an app, tap **Get the app** on the title screen. It shows the steps for that phone's browser, and it's gone once you open Chess Tutor from the Home Screen. On an iPhone the app keeps its own saved games, separate from Safari's.
 
-Your 20 newest games are checked automatically. The Report and Games rooms have a button to check more.
+Your 20 newest games are checked automatically, and so are up to 20 from each of your last four weeks. The Report, Progress and Games rooms have a button to check more.
+
+Chess Tutor notes the day you first sign in, and your weeks count from then. When one ends, a red mark on **Progress** says its update is ready. Mistakes are counted per checked game, so a busy week doesn't look like a bad one, and a change is only called a trend when it's bigger than luck would explain. The log is worked out from your saved games and compared with the last 20 you played before you started. It's kept on one device. To see it on another, set the date you started at the bottom of Progress there.
 
 To count only some of your games, click your name in the top bar and set the dates. Everything then works from those games, and older months aren't downloaded. The dates are saved in your browser, separately for each username.
 

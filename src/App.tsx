@@ -11,6 +11,7 @@ import Title from './rooms/Title'
 const ROOMS: Record<Room, ComponentType<{ route: Route }>> = {
   title: Title,
   report: lazy(() => import('./rooms/Report')),
+  progress: lazy(() => import('./rooms/Progress')),
   games: lazy(() => import('./rooms/Games')),
   review: lazy(() => import('./rooms/Review')),
   openings: lazy(() => import('./rooms/Openings')),
@@ -27,6 +28,10 @@ export function App() {
   useEffect(() => {
     const { profile, signIn } = useStore.getState()
     if (profile) void signIn(profile.username)
+    // Opened from the Home Screen, the page can sleep for days and wake up where it was.
+    const wake = () => !document.hidden && useStore.getState().freshen()
+    document.addEventListener('visibilitychange', wake)
+    return () => document.removeEventListener('visibilitychange', wake)
   }, [])
 
   return (

@@ -4,12 +4,13 @@ import { loadBook } from './lib/book'
 import { ChessComError, fetchArchives, fetchMonth, fetchProfile, type Profile } from './lib/chesscom'
 import * as db from './lib/db'
 import { EnginePool, workerTransport } from './lib/engine'
+import { checkOrder, dayOf, finishedWeeks, logRange, SAMPLE, type Progress } from './lib/progress'
 import { ALL_TIME, monthInRange, within, type DateRange } from './lib/range'
 import { setSoundEnabled } from './lib/sound'
 import type { Analysis, Game } from './lib/types'
 
-/** How many recent games get checked without being asked. The rest are one click away. */
-export const FIRST_BATCH = 20
+/** How many of your newest games get checked without being asked. `checkOrder` adds a few for the log. */
+export const FIRST_BATCH = SAMPLE
 
 interface Scan {
   running: boolean
@@ -27,6 +28,8 @@ interface State {
   /** The ones inside the player's chosen dates. Stats, lists and checks use these. */
   games: Game[]
   range: DateRange
+  /** When this player began, for the weekly log. Noted the first time they sign in. */
+  progress: Progress | null
   accountOpen: boolean
   analyses: ReadonlyMap<string, Analysis>
   loading: 'idle' | 'profile' | 'games'
@@ -42,7 +45,13 @@ interface State {
   signOut(): void
   /** Remembered per player, in this browser. */
   setRange(range: DateRange): void
-  /** Checks up to `count` unchecked games, newest first. */
+  /** For anyone who began on another device. */
+  setStarted(day: string): void
+  /** The newest weekly update has been opened. */
+  markUpdateSeen(): void
+  /** Looks for new games if it's been a while. */
+  freshen(): void
+  /** Checks up to `count` unchecked games, in `checkOrder`. */
   startScan(count: number): Promise<void>
   stopScan(): void
   /** Checks one game right now, ahead of any running scan. */
@@ -54,6 +63,9 @@ interface State {
 const PROFILE_KEY = 'chess-tutor:profile'
 const SOUND_KEY = 'chess-tutor:sound'
 const rangeKey = (user: string) => `chess-tutor:range:${user}`
+const progressKey = (user: string) => `chess-tutor:progress:${user}`
+/** Coming back after this long, there may be new games. */
+const STALE = 30 * 60_000
 
 const read = <T>(key: string, fallback: T): T => {
   try {
@@ -71,8 +83,14 @@ const enginePool = () => (pool ??= new EnginePool(cores(), workerTransport, engi
 let session = new AbortController()
 let scanning: AbortController | undefined
 let scanDone: Promise<void> = Promise.resolve()
+let loadedAt = 0
 
 const newestFirst = (games: Game[]) => games.toSorted((a, b) => b.end - a.end)
+const today = () => dayOf(new Date())
+const saveProgress = (user: string, progress: Progress) => {
+  localStorage.setItem(progressKey(user), JSON.stringify(progress))
+  return progress
+}
 const rangeFor = (user: string) => ({ ...ALL_TIME, ...read<Partial<DateRange>>(rangeKey(user), ALL_TIME) })
 
 export const useStore = create<State>()((set, get) => {
@@ -86,7 +104,8 @@ export const useStore = create<State>()((set, get) => {
 
   /** Newest months first, one request at a time, as chess.com asks. Months outside your dates are left alone. */
   const loadGames = async (user: string, signal: AbortSignal) => {
-    const urls = (await fetchArchives(user, signal)).filter((url) => monthInRange(url, get().range))
+    const wanted = [get().range, logRange(get().progress!.started)]
+    const urls = (await fetchArchives(user, signal)).filter((url) => wanted.some((range) => monthInRange(url, range)))
     set({ months: { done: 0, total: urls.length } })
     const thisMonth = new Date().toISOString().slice(0, 7).replace('-', '/')
     for (const [i, url] of urls.entries()) {
@@ -103,10 +122,16 @@ export const useStore = create<State>()((set, get) => {
       // Enough on the table to start checking while older months arrive.
       if (get().games.length >= FIRST_BATCH) autoScan()
     }
-    autoScan()
+    if (!get().scan.running) return autoScan()
+    // That check began before the older months were here, and they may hold last week's games.
+    const run = scanning
+    void scanDone.then(() => {
+      if (!run?.signal.aborted && !signal.aborted) autoScan()
+    })
   }
 
   const refresh = (user: string, signal: AbortSignal) => {
+    loadedAt = Date.now()
     set({ loading: 'games', months: { done: 0, total: 0 } })
     loadGames(user, signal).then(
       () => set({ loading: 'idle' }),
@@ -118,11 +143,12 @@ export const useStore = create<State>()((set, get) => {
     )
   }
 
-  /** How many more to check before your first batch is done. */
-  const missing = () => {
-    const { games, analyses } = get()
-    return FIRST_BATCH - games.filter((g) => analyses.has(g.id)).length
+  const order = () => {
+    const { games, library, progress } = get()
+    return progress ? checkOrder(games, library, progress.started, today()) : { auto: [], all: [] }
   }
+  /** How many still need checking before your report and your weekly log are up to date. */
+  const missing = () => order().auto.filter((g) => !get().analyses.has(g.id)).length
   const autoScan = () => {
     const count = missing()
     if (!get().scan.running && count > 0) void get().startScan(count)
@@ -135,8 +161,8 @@ export const useStore = create<State>()((set, get) => {
     try {
       const book = await loadBook()
       for (let done = 0; done < count; done++) {
-        const { games, analyses } = get()
-        const waiting = games.filter((g) => !analyses.has(g.id) && !failed.has(g.id))
+        const { analyses } = get()
+        const waiting = order().all.filter((g) => !analyses.has(g.id) && !failed.has(g.id))
         const game = waiting[0]
         if (!game) break
         const total = Math.min(count, done + waiting.length)
@@ -167,6 +193,7 @@ export const useStore = create<State>()((set, get) => {
     library: [],
     games: [],
     range: ALL_TIME,
+    progress: null,
     accountOpen: false,
     analyses: new Map(),
     loading: 'idle',
@@ -200,7 +227,8 @@ export const useStore = create<State>()((set, get) => {
         ])
         signal.throwIfAborted()
         localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
-        set({ profile, range: rangeFor(user), analyses: new Map(analyses.map((a) => [a.id, a])) })
+        const progress = read<Progress | null>(progressKey(user), null) ?? saveProgress(user, { started: today(), seen: 0 })
+        set({ profile, progress, range: rangeFor(user), analyses: new Map(analyses.map((a) => [a.id, a])) })
         setLibrary(newestFirst(library))
         refresh(user, signal)
         return true
@@ -214,7 +242,7 @@ export const useStore = create<State>()((set, get) => {
       session.abort()
       scanning?.abort()
       localStorage.removeItem(PROFILE_KEY)
-      set({ profile: null, library: [], games: [], range: ALL_TIME, accountOpen: false, analyses: new Map(), loading: 'idle', error: null })
+      set({ profile: null, library: [], games: [], range: ALL_TIME, progress: null, accountOpen: false, analyses: new Map(), loading: 'idle', error: null })
     },
 
     setRange(range) {
@@ -236,6 +264,29 @@ export const useStore = create<State>()((set, get) => {
         const count = Math.max(left, missing())
         if (!signal.aborted && count > 0) void get().startScan(count)
       })
+    },
+
+    setStarted(day) {
+      const { profile, progress } = get()
+      if (!profile || !progress || day === progress.started || day > today()) return
+      const user = profile.username.toLowerCase()
+      set({ progress: saveProgress(user, { started: day, seen: finishedWeeks(day, today()) }) })
+      if (get().loading === 'profile') return
+      session.abort()
+      session = new AbortController()
+      refresh(user, session.signal)
+    },
+
+    markUpdateSeen() {
+      const { profile, progress } = get()
+      if (!profile || !progress) return
+      const seen = finishedWeeks(progress.started, today())
+      if (seen > progress.seen) set({ progress: saveProgress(profile.username.toLowerCase(), { ...progress, seen }) })
+    },
+
+    freshen() {
+      const { profile, loading } = get()
+      if (profile && loading === 'idle' && Date.now() - loadedAt > STALE) refresh(profile.username.toLowerCase(), session.signal)
     },
 
     startScan(count) {
@@ -277,6 +328,9 @@ export const useStore = create<State>()((set, get) => {
 })
 
 setSoundEnabled(useStore.getState().soundOn)
+
+/** A week has ended and its update hasn't been opened. */
+export const hasUpdate = ({ progress }: State) => !!progress && finishedWeeks(progress.started, today()) > progress.seen
 
 /** A second engine for live questions, so the background scan never makes you wait. */
 let live: EnginePool | undefined
