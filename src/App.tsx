@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { AccountPanel } from './components/AccountPanel'
 import { PieceDefs } from './components/board/Piece'
 import { useRoomWipe } from './components/RoomWipe'
+import { Safe } from './components/Safe'
 import { TopBar, WorkStrip } from './components/TopBar'
 import { useRoute, type Room, type Route } from './router'
 import { useStore } from './store'
@@ -45,15 +46,19 @@ export function App() {
       <TopBar room={shown.room} />
       <WorkStrip room={shown.room} />
       <main>
-        <Suspense fallback={null}>
-          <Screen route={shown} />
-        </Suspense>
+        <Safe key={shown.room}>
+          <Suspense fallback={null}>
+            <Screen route={shown} />
+          </Suspense>
+        </Safe>
       </main>
       <AccountPanel />
       {signedIn && (
-        <Suspense fallback={null}>
-          <TrophyNews room={shown.room} />
-        </Suspense>
+        <Safe quiet>
+          <Suspense fallback={null}>
+            <TrophyNews room={shown.room} />
+          </Suspense>
+        </Safe>
       )}
       {wipe}
     </MotionConfig>

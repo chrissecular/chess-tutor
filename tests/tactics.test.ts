@@ -1,8 +1,9 @@
 import { Chess } from 'chess.js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Engine } from '../src/lib/engine'
+import { explain } from '../src/lib/explain'
 import { diagnose, exchange, forkTargets, materialSwing } from '../src/lib/tactics'
-import type { Motif, Phase } from '../src/lib/types'
+import type { Motif, MoveReview, Phase } from '../src/lib/types'
 import { nodeTransport } from './support/nodeEngine'
 
 describe('exchange', () => {
@@ -76,6 +77,11 @@ describe('diagnose, with the real engine', () => {
     const m = await judge('e4 e5 Nf3 Nc6 Bb5 a6 Ba4 b5 Bb3 Na5 O-O Nxb3 axb3 g6 d4 exd4 Nxd4 Bg7 Nf3 c5 Nc3 b4', 'h3')
     expect(m).toMatchObject({ kind: 'ignored-threat', piece: 'n', square: 'c3' })
   })
+  it('does not blame the move for a piece that was already hanging, even in check', async () => {
+    // The knight on d3 checks the king and hits the queen. The king never guarded f4.
+    const m = await judge('r3kb1r/1pp2ppp/p7/3q2P1/5Q2/2Nn3P/bPPP1P2/R1B1K1R1 w Qkq - 0 15', 'Kd1')
+    expect(m).toMatchObject({ kind: 'ignored-threat', piece: 'q', square: 'f4' })
+  })
   it('spots mate in one, missed and allowed', async () => {
     expect(await judge('e4 e5 Bc4 Nc6 Qh5 Nf6', 'Qg5')).toMatchObject({ kind: 'missed-mate', mateIn: 1 })
     expect(await judge('e4 e5 Bc4 Nc6 Qh5', 'Nf6')).toMatchObject({ kind: 'allowed-mate', mateIn: 1 })
@@ -88,5 +94,19 @@ describe('diagnose, with the real engine', () => {
   it('spots a free piece left on the board', async () => {
     const m = await judge('e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4', 'a6')
     expect(m).toMatchObject({ kind: 'missed-capture', leak: 'missed', piece: 'n', square: 'd4' })
+  })
+})
+
+describe('explaining a dropped pawn', () => {
+  const move = (motif: Partial<Motif>, reply: string[]) =>
+    ({ san: 'Bb3', bestLine: ['c3'], reply, motif: { kind: 'lost-pawn', leak: 'plan', square: 'b3', material: 1, ...motif } }) as MoveReview
+
+  it('says so when a pawn is simply taken', () => {
+    expect(explain(move({ piece: 'p' }, ['Nxb3']))!.body).toBe('Nxb3 wins the pawn on b3. c3 held on to it.')
+  })
+  it('does not call a bishop a pawn when pieces are swapped off on the way', () => {
+    const swapped = move({ piece: 'b' }, ['Nxb3', 'cxb3', 'Nxe4'])
+    expect(explain(swapped)!.body).toBe('Nxb3 starts a run of trades that leaves you a pawn down: Nxb3 cxb3 Nxe4. c3 avoided it.')
+    expect(explain(swapped, 'KnightOwl')!.body).toContain('leaves KnightOwl a pawn down')
   })
 })

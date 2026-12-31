@@ -47,6 +47,8 @@ export class Engine {
   #tail: Promise<unknown> = Promise.resolve()
   #multiPv = 1
   #skill = 20
+  /** Loaded and answering. Rejects if it never gets there. */
+  readonly ready: Promise<void>
 
   constructor(io: Transport) {
     this.#io = io
@@ -57,6 +59,7 @@ export class Engine {
     })
     // Searches see this failure too. Without one waiting, it isn't news.
     this.#ready.catch(() => {})
+    this.ready = this.#ready
   }
 
   #fail() {
@@ -147,9 +150,13 @@ export function workerTransport(): Transport {
   }
 }
 
+/** An engine that hasn't loaded after this long is worth mentioning. It's under 2 MB. */
+const SLOW = 15_000
+
 /**
  * Spreads searches over several engines, so a game's positions are checked in parallel.
  * If an engine fails, the pool stops and calls `onDown`. Searches aren't lost: they wait for `restart`.
+ * `onSlow` says when the engines are taking a long time to load, and again once they have.
  */
 export class EnginePool {
   #open: () => Engine[]
@@ -157,12 +164,29 @@ export class EnginePool {
   #load: number[]
   #onDown: () => void
   #down = false
+  #onSlow: (slow: boolean) => void
+  #timer: ReturnType<typeof setTimeout> | undefined
+  #loaded = false
   #waiting = new Set<() => void>()
-  constructor(size: number, open: () => Transport, onDown: () => void = () => {}) {
+  constructor(size: number, open: () => Transport, onDown: () => void = () => {}, onSlow: (slow: boolean) => void = () => {}) {
     this.#open = () => Array.from({ length: size }, () => new Engine(open()))
-    this.#engines = this.#open()
-    this.#load = this.#engines.map(() => 0)
     this.#onDown = onDown
+    this.#onSlow = onSlow
+    this.#engines = this.#start()
+    this.#load = this.#engines.map(() => 0)
+  }
+  #start() {
+    const engines = this.#open()
+    this.#loaded = false
+    let late = false
+    const settle = () => {
+      clearTimeout(timer)
+      if (late) this.#onSlow((late = false))
+    }
+    const timer = (this.#timer = setTimeout(() => this.#onSlow((late = true)), SLOW))
+    // One is enough to get on with. A failure is `onDown`'s news.
+    Promise.any(engines.map((e) => e.ready)).then(() => ((this.#loaded = true), settle()), settle)
+    return engines
   }
   get size() {
     return this.#engines.length
@@ -209,13 +233,21 @@ export class EnginePool {
   restart() {
     if (!this.#down) return
     this.#down = false
-    this.#engines = this.#open()
+    this.#engines = this.#start()
     this.#load = this.#engines.map(() => 0)
     const waiting = [...this.#waiting]
     this.#waiting.clear()
     for (const go of waiting) go()
   }
+  /** Gives up on a download that has stalled, and begins it again. Does nothing once an engine is running. */
+  reload() {
+    if (this.#loaded || this.#down) return
+    this.#down = true
+    this.close()
+    this.restart()
+  }
   close() {
+    clearTimeout(this.#timer)
     for (const engine of this.#engines) engine.close()
   }
 }

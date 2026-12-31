@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { HomeScreenCard } from '../components/HomeScreenGuide'
+import { Safe } from '../components/Safe'
 import { go, href, type Route } from '../router'
 import { hasUpdate, useStore } from '../store'
 import './title.css'
@@ -30,9 +31,11 @@ export default function Title(_: { route: Route }) {
       <div className="title-dots halftone" aria-hidden />
       <StretchType />
       <div className="title-stage">
-        <Suspense fallback={null}>
-          <TitleScene dive={dive} />
-        </Suspense>
+        <Safe quiet>
+          <Suspense fallback={null}>
+            <TitleScene dive={dive} />
+          </Suspense>
+        </Safe>
       </div>
       <div className="title-panel">
         <form onSubmit={submit} className="slab entry">

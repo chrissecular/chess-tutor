@@ -96,7 +96,7 @@ export function TopBar({ room }: { room: Room }) {
 
 /** A strip under the bar while games download or get checked, and when either goes wrong. */
 export function WorkStrip({ room }: { room: Room }) {
-  const { loading, months, scan, error, engineDown, retryEngine, stopScan, games } = useStore()
+  const { loading, months, scan, error, engineDown, engineSlow, retryEngine, stopScan, games } = useStore()
   if (room === 'title') return null
   const checking = scan.running && scan.total > 0
   const progress = checking ? (scan.done + scan.current) / scan.total : months.total ? months.done / months.total : 0
@@ -116,6 +116,16 @@ export function WorkStrip({ room }: { room: Room }) {
         <span>The chess engine isn’t running, so moves can’t be checked. Make sure you’re online.</span>
         <button type="button" onClick={retryEngine}>
           Try again
+        </button>
+      </div>
+    )
+  }
+  if (engineSlow) {
+    return (
+      <div className="strip" data-tone="error" role="alert">
+        <span>The chess engine is taking a long time to download. Moves get checked as soon as it’s here.</span>
+        <button type="button" onClick={retryEngine}>
+          Start again
         </button>
       </div>
     )

@@ -135,6 +135,14 @@ export function explain(move: MoveReview, who = 'You'): Explanation | null {
         habit: 'Castle early. Move the king by hand only when nothing else works.',
       }
     case 'lost-pawn':
+      // One pawn down overall. Bigger pieces can be swapped off on the way there.
+      if (m.piece && m.piece !== 'p') {
+        return {
+          title: 'Dropped a pawn',
+          body: `${reply} starts a run of trades that leaves ${you ? 'you' : who} a pawn down: ${line(move.reply, 6)}. ${best} avoided it.`,
+          habit: 'Count the whole exchange before you allow it: takes, takes, takes, then who is ahead?',
+        }
+      }
       return {
         title: 'Dropped a pawn',
         body: `${reply} wins the pawn on ${m.square}. ${best} held on to it.`,
