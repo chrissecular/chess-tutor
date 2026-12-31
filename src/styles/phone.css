@@ -181,6 +181,13 @@
       padding: calc(var(--bar) + var(--strip, 0px) + 12px) var(--gutter) calc(var(--nav) + 8px);
     }
     & .notice { padding-top: 3vh; gap: 16px; }
+    & .trophy-news { top: auto; bottom: calc(var(--nav) + 14px); }
+    & .today { gap: 14px; }
+    & .today h1 { font-size: 3.3rem; }
+    & .rounds { gap: 9px; padding-inline: 6px; }
+    & .rounds button { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; padding: 12px 18px 12px 14px; }
+    & .rounds button strong { font-size: 1.32rem; }
+    & .rounds button small { font-size: 0.9rem; }
 
     /* At the board: no tab bar, just a way back. */
     &:is([data-room='review'], [data-room='lesson'], [data-room='rematch']) {
@@ -438,5 +445,14 @@
     & .pitch { font-size: 1rem; margin-bottom: 6px; }
     & .entry { padding: 12px 22px 14px; }
     & .entry-row { flex-direction: row; gap: 8px; }
+  }
+}
+
+/* The narrowest phones, and iPhones set to larger text: six tabs still have to fit. */
+@media (max-width: 359px) and (orientation: portrait) {
+  body[data-room] {
+    & .tab { padding-inline: 2px; font-size: 0.74rem; font-stretch: 68%; }
+    & .rounds button { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; padding-inline: 12px 14px; }
+    & .week span { display: none; }
   }
 }

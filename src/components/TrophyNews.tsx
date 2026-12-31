@@ -10,6 +10,8 @@ import { TrophyArt } from './TrophyArt'
 /** More than this at once get one announcement between them. */
 const ONE_BY_ONE = 2
 const HOLD = 7000
+/** Rooms it would get in the way of. It waits until you leave the board. */
+const BUSY = new Set<Room>(['title', 'review', 'lesson', 'rematch'])
 
 /** Says so when you win a trophy, whichever room you're in. */
 export default function TrophyNews({ room }: { room: Room }) {
@@ -19,13 +21,15 @@ export default function TrophyNews({ room }: { room: Room }) {
 
   const many = news.length > ONE_BY_ONE
   const trophy = TROPHIES.find((t) => t.id === news[0])
-  // The title screen has no room for it. It waits until you're inside.
-  const showing = room === 'title' || !trophy ? null : many ? 'many' : trophy.id
+  const showing = BUSY.has(room) || !trophy ? null : many ? 'many' : trophy.id
   // In the cabinet a whole haul speaks for itself.
   const plain = room === 'trophies' && many
   useEffect(() => {
     if (plain) announced(news)
   }, [plain, news, announced])
+
+  // On phones it comes up from the tabs, clear of the heading.
+  const away = matchMedia('(max-width: 900px) and (orientation: portrait)').matches ? 160 : -140
 
   const done = () => announced(many ? news : news.slice(0, 1))
   useEffect(() => {
@@ -45,9 +49,9 @@ export default function TrophyNews({ room }: { room: Room }) {
           <motion.div
             key={showing}
             className="trophy-toast slab"
-            initial={{ y: -140, rotate: -4 }}
+            initial={{ y: away, rotate: -4 }}
             animate={{ y: 0, rotate: 0 }}
-            exit={{ y: -140, transition: { duration: 0.18, ease: 'easeIn' } }}
+            exit={{ y: away, transition: { duration: 0.18, ease: 'easeIn' } }}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
           >
             <a href={href.trophies(many ? undefined : trophy.id)} onClick={done}>

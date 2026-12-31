@@ -54,7 +54,7 @@ body {
 }
 body:has(.strip) { --strip: 34px; }
 main { overflow-x: clip; }
-body[data-room='title'] { --room: var(--yellow); }
+body[data-room='title'], body[data-room='today'] { --room: var(--yellow); }
 body[data-room='report'], body[data-room='progress'], body[data-room='games'] { --room: var(--paper); }
 body[data-room='review'], body[data-room='trophies'] { --room: var(--ink); color: var(--paper); }
 body[data-room='openings'], body[data-room='lesson'] { --room: var(--blue); color: var(--paper); }

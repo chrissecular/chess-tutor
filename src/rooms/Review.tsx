@@ -42,7 +42,7 @@ export default function Review({ route }: { route: Route }) {
       <AnimatePresence>
         {(splash || !analysis) && <Versus key="vs" game={game} ready={!!analysis} onDone={() => setSplash(false)} />}
       </AnimatePresence>
-      {analysis && <Fight key={game.id} game={game} analysis={analysis} start={route.sub ? +route.sub : 0} />}
+      {analysis && <Fight key={game.id} game={game} analysis={analysis} start={route.sub ? +route.sub : 0} today={route.today} />}
     </>
   )
 }
@@ -132,7 +132,7 @@ interface Detour {
   bestSan?: string
 }
 
-function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; start: number }) {
+function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysis; start: number; today?: boolean }) {
   const { moves, curve } = analysis
   const last = moves.length
   const [ply, setPly] = useState(Math.min(Math.max(0, Number.isFinite(start) ? start : 0), last))
@@ -159,7 +159,7 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
       setDetour(null)
       stopAsking()
       setPly(to)
-      replace(href.game(game.id, to))
+      replace(today ? href.round(href.game(game.id, to)) : href.game(game.id, to))
       const arrived = moves[to - 1]
       if (!loud || !arrived) return
       const mineToo = arrived.color === game.me
@@ -176,7 +176,7 @@ function Fight({ game, analysis, start }: { game: Game; analysis: Analysis; star
         if (mineToo) sound.blunder()
       }
     },
-    [fens, game, hit, last, moves, rival.name, stopAsking],
+    [fens, game, hit, last, moves, rival.name, stopAsking, today],
   )
 
   /** Moving forward through the game. Your own blunders stop it, and you get to find the better move. */

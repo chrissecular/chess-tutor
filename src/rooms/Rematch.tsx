@@ -4,40 +4,22 @@ import { NoGamesInRange } from '../components/AccountPanel'
 import { Board, type Arrow, type BoardHandle, type BoardMove, type Tone } from '../components/board/Board'
 import { Choice, Fit, Notice, Slam, useSlam } from '../components/ui'
 import { Chess } from 'chess.js'
-import { LEAKS } from '../lib/explain'
+import { LEAKS, PIECE_NAME } from '../lib/explain'
 import { judge, lesson } from '../lib/judge'
 import { isAllTime } from '../lib/range'
 import { sound } from '../lib/sound'
+import { findSpots, type Spot } from '../lib/spots'
 import { parseUci } from '../lib/tactics'
-import type { Analysis, Game, LeakId, MoveReview } from '../lib/types'
+import type { LeakId } from '../lib/types'
 import { go, href, type Route } from '../router'
 import { FIRST_BATCH, liveEngine, useStore } from '../store'
+import { current, useToday } from '../today'
 import { isDue, useTraining } from '../training'
 import { SignInFirst } from './Report'
 import './rematch.css'
 
-interface Spot {
-  key: string
-  game: Game
-  move: MoveReview
-  /** What the opponent had just played. */
-  previous: MoveReview | null
-}
-
-function findSpots(games: Game[], analyses: ReadonlyMap<string, Analysis>): Spot[] {
-  return games.flatMap((game) => {
-    const moves = analyses.get(game.id)?.moves ?? []
-    return moves.flatMap((move, i) =>
-      move.color === game.me &&
-      (move.cls === 'mistake' || move.cls === 'blunder') &&
-      move.bestUci &&
-      // Lost positions make poor puzzles: every move is bad.
-      move.before >= 15
-        ? [{ key: `${game.id}:${move.ply}`, game, move, previous: moves[i - 1] ?? null }]
-        : [],
-    )
-  })
-}
+/** Dealt a few at a time, so there's an end in sight. */
+const DECK = 10
 
 export default function Rematch({ route }: { route: Route }) {
   const { profile, games, range, loading, analyses, scanning } = useStore(
@@ -64,7 +46,12 @@ export default function Rematch({ route }: { route: Route }) {
   }, [spots])
 
   const [deal, setDeal] = useState(0)
-  const queue = spots
+  const today = useToday((s) => current(s.now, profile?.username.toLowerCase()))
+  const hand = route.today ? today?.spots : undefined
+  const queue = hand
+    ? // Coming back halfway, the ones you've solved are behind you.
+      hand.flatMap((key) => spots.find((s) => s.key === key && isDue(rematches[key])) ?? [])
+    : spots
     .filter((s) => (!leak || s.move.motif?.leak === leak) && isDue(rematches[s.key]))
     .toSorted((a, b) => b.move.drop - a.move.drop)
 
@@ -73,6 +60,16 @@ export default function Rematch({ route }: { route: Route }) {
     return (
       <div className="room">
         <NoGamesInRange />
+      </div>
+    )
+  }
+  if (hand) {
+    return (
+      <div className="room rematch">
+        <h1 className="sr">Today’s rematches</h1>
+        <p className="choice round-name display">Round 2</p>
+        {/* An empty hand counts as finished, so be sure it isn't still on its way. */}
+        {(queue.length > 0 || (loading === 'idle' && !scanning)) && <Deck key={today!.day} queue={queue} today />}
       </div>
     )
   }
@@ -112,9 +109,10 @@ export default function Rematch({ route }: { route: Route }) {
 
 type Stage = 'ask' | 'checking' | 'wrong' | 'shown' | 'right'
 
-function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
+function Deck({ queue: dealt, onDeal, today = false }: { queue: Spot[]; onDeal?: () => void; today?: boolean }) {
   // Dealt once: games being checked in the background mustn't swap the position in front of you.
-  const [queue] = useState(dealt)
+  const [queue] = useState(today ? dealt : dealt.slice(0, DECK))
+  const [left] = useState(dealt.length - queue.length)
   const { answer, bestStreak } = useTraining()
   const [index, setIndex] = useState(0)
   const [stage, setStage] = useState<Stage>('ask')
@@ -123,6 +121,7 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
   const [trial, setTrial] = useState<{ fen: string; last: { from: string; to: string }; san: string; reply?: string; note?: string } | null>(null)
   const [failed, setFailed] = useState(false)
   const [tip, setTip] = useState(false)
+  const [hint, setHint] = useState(false)
   const board = useRef<BoardHandle>(null)
   const { message, hit } = useSlam()
   const spot = queue[index]
@@ -133,6 +132,7 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
     setTrial(null)
     setFailed(false)
     setTip(false)
+    setHint(false)
   }, [])
 
   useEffect(() => {
@@ -143,14 +143,28 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
     return () => removeEventListener('keydown', onKey)
   }, [stage, next])
 
+  const over = !spot
+  useEffect(() => {
+    if (today && over) useToday.getState().finish('rematches')
+  }, [today, over])
+
+  if (over && today) {
+    return (
+      <Notice title={queue.length ? `${solved} of ${queue.length}` : 'All square'} action={<a className="btn yellow" href={href.today}>Back to today</a>}>
+        {solved === queue.length
+          ? 'Every one right first time. They come back later, to make sure they stuck.'
+          : `That’s how many you got right first time. The ones you missed come back over the next few days.`}
+      </Notice>
+    )
+  }
   if (!spot) {
     return (
       <Notice
         title="All square"
         action={
-          solved < queue.length ? (
+          left || solved < queue.length ? (
             <button type="button" className="btn yellow" onClick={onDeal}>
-              Go again on the misses
+              {left ? 'Deal me more' : 'Go again on the misses'}
             </button>
           ) : (
             <a className="btn yellow" href={href.games}>
@@ -160,7 +174,7 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
         }
       >
         {queue.length
-          ? `You got ${solved} of ${queue.length} right first time. The ones you solved come back in a few days, and the ones you missed are ready now.`
+          ? `You got ${solved} of ${queue.length} right first time. The ones you solved come back in a few days, and the ones you missed are ready now.${left ? ` Another ${left} are waiting.` : ''}`
           : 'You’ve beaten everything in this deck for now. Solved positions come back after a few days, to make sure they stuck.'}
       </Notice>
     )
@@ -203,6 +217,12 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
     else lose(verdict.note!, verdict.reply)
   }
 
+  const showHint = () => {
+    if (!failed) answer(spot.key, false, 0)
+    setFailed(true)
+    setStreak(0)
+    setHint(true)
+  }
   const reveal = () => {
     if (!failed) answer(spot.key, false, 0)
     setFailed(true)
@@ -214,6 +234,8 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
   }
 
   const tone: Tone = stage === 'right' || stage === 'shown' ? 'good' : stage === 'wrong' ? 'blunder' : 'plain'
+  const from = move.bestUci!.slice(0, 2)
+  const piece = PIECE_NAME[new Chess(move.fen).get(from as 'a1')!.type]
   const arrows: Arrow[] = stage === 'wrong' && trial?.reply ? [{ ...parseUci(trial.reply), kind: 'danger' }] : []
 
   return (
@@ -286,10 +308,17 @@ function Deck({ queue: dealt, onDeal }: { queue: Spot[]; onDeal: () => void }) {
               <p>
                 {stage === 'checking'
                   ? 'Checking that one.'
-                  : `You’re ${game.me === 'w' ? 'White' : 'Black'} against ${rival}. Here you played ${move.san} and your win chance fell from ${move.before.toFixed(0)}% to ${move.after.toFixed(0)}%. Find something better.`}
+                  : hint
+                    ? `Look at your ${piece} on ${from}.`
+                    : `You’re ${game.me === 'w' ? 'White' : 'Black'} against ${rival}. Here you played ${move.san} and your win chance fell from ${move.before.toFixed(0)}% to ${move.after.toFixed(0)}%. Find something better.`}
               </p>
               {stage === 'ask' && (
                 <div className="note-actions">
+                  {!hint && (
+                    <button type="button" className="btn yellow" onClick={showHint}>
+                      Hint
+                    </button>
+                  )}
                   <button type="button" className="btn ghost" onClick={reveal}>
                     Show me
                   </button>
