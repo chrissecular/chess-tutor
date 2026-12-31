@@ -100,3 +100,7 @@
   .log .wide { display: none; }
   .log .narrow { display: inline; }
 }
+/* Stacked in two columns the slab is tall, and a steep lean would poke past the screen. */
+@media (max-width: 900px) {
+  .update .record { --slant: -4deg; margin-inline: 12px; }
+}
