@@ -6,8 +6,10 @@ import { howLabel } from '../lib/chesscom'
 import { timeControlLabel } from '../lib/pgn'
 import { isAllTime } from '../lib/range'
 import type { Analysis, Game, Outcome } from '../lib/types'
+import { letSlip } from '../lib/won'
 import { href, type Route } from '../router'
 import { FIRST_BATCH, useStore } from '../store'
+import { useTraining } from '../training'
 import { SignInFirst } from './Report'
 import './report.css'
 import './games.css'
@@ -35,6 +37,8 @@ export default function Games(_: { route: Route }) {
   const [filter, setFilter] = useState<'all' | Outcome>('all')
   const [shown, setShown] = useState(PAGE)
   const list = useMemo(() => (filter === 'all' ? games : games.filter((g) => g.outcome === filter)), [games, filter])
+  const finished = useTraining((s) => s.finished)
+  const slipped = useMemo(() => letSlip(games, analyses).slipped, [games, analyses])
   if (!profile) return <SignInFirst />
   if (!games.length && loading === 'idle' && !isAllTime(range)) {
     return (
@@ -44,6 +48,7 @@ export default function Games(_: { route: Route }) {
     )
   }
   const unchecked = games.filter((g) => !analyses.has(g.id)).length
+  const left = slipped.filter((s) => !finished[s.game.id]).length
 
   return (
     <div className="room games">
@@ -75,6 +80,15 @@ export default function Games(_: { route: Route }) {
       </div>
       {list.length ? (
         <ul className="game-list">
+          {/* None of these are among your wins. */}
+          {slipped.length > 0 && filter !== 'win' && (
+            <li>
+              <a className="slipped" href={href.won}>
+                <strong>{left ? `You had ${left} of these won` : 'You’ve won them all back'}</strong>
+                <span>{left ? `Finish ${left === 1 ? 'it' : 'them'} against Stockfish` : 'See the games that slipped'}</span>
+              </a>
+            </li>
+          )}
           {list.slice(0, shown).map((g) => (
             <GameRow key={g.id} game={g} analysis={analyses.get(g.id)} />
           ))}

@@ -22,14 +22,15 @@ Then open the address it prints.
 
 | Room | What it does |
 | --- | --- |
-| **Today** | Three short rounds a day, picked for you: the worst moment of your last game, five rematches from your costliest habit, and an opening line you've been getting wrong. It's where the app opens once you've signed in |
+| **Today** | Three short rounds a day, picked for you: the worst moment of your last game, five rematches from your costliest habit, and an opening line you've been getting wrong. On top of those, a bonus round when there's a game to win back. It's where the app opens once you've signed in |
 | **Report** | Names your costliest habit, then breaks down mistakes by type, game phase, time spent and opening |
 | **Progress** | An update each week on how you played, a log of every week since you started, and whether each kind of mistake is going away |
-| **Games** | Every game you've played. Open one to watch it back with win chance as health bars, a black and white graph of which side was ahead, and a coach explaining each mistake. When you blunder, it stops, takes the move back and asks you to find a better one. Drag a piece at any point to try your own idea |
+| **Games** | Every game you've played. Open one to watch it back with win chance as health bars, a black and white graph of which side was ahead, and a coach explaining each mistake. When you blunder, it stops, takes the move back and asks you to find a better one. Drag a piece at any point to try your own idea, or press **Play from here** to carry on against Stockfish |
+| **Won games** | The games you were winning and didn't win, opened from the top of Games. Take over at the last moment you had it and finish the job against Stockfish, at a strength you choose |
 | **Openings** | 12 openings, 36 lines, and a reason for every move. Learn a line, play it from memory, then play it out against Stockfish |
 | **Rematch** | Your own mistakes as puzzles, ten at a time, with a hint if you're stuck. Solved ones come back after 1, 3, 7, 21 and 60 days |
 
-On a phone, every room fits one screen: the Report turns into pages you swipe, Today, Progress and the Games list scroll down, and the board sizes itself around the words.
+On a phone, every room fits one screen: the Report turns into pages you swipe, Today, Progress, Won games and the Games list scroll down, and the board sizes itself around the words.
 
 To keep it on a phone like an app, tap **Get the app** on the title screen. It shows the steps for that phone's browser, and it's gone once you open Chess Tutor from the Home Screen. On an iPhone the app keeps its own saved games, separate from Safari's.
 
@@ -40,6 +41,8 @@ Chess Tutor notes the day you first sign in, and your weeks count from then. Whe
 There are 50 trophies to win, for milestones, checkmates, clean games, rating, practice and steady improvement. **Open the cabinet** on Progress shows them all. Click one to see what it takes, when you won it and the game that did it. Games you played before you started here count too, and those trophies carry the date of the game. For practice done before the cabinet existed there's no date to find, so it says "by" the day it was noticed. Once won, a trophy is never taken away. They're kept on one device, like the log.
 
 To count only some of your games, click your name in the top bar and set the dates. Everything then works from those games, and older months aren't downloaded. The dates are saved in your browser, separately for each username.
+
+A game counts as won when you had a win chance of 85% or more and still had it on your next turn. If you didn't win it, it goes on the Won games list, starting from your last turn with 85% or more. Checkmate ticks it off, and it remembers how many moves you took back. You can close the app halfway through one and carry on later.
 
 ## How it decides what went wrong
 

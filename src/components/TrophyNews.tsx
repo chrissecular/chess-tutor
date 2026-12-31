@@ -11,7 +11,7 @@ import { TrophyArt } from './TrophyArt'
 const ONE_BY_ONE = 2
 const HOLD = 7000
 /** Rooms it would get in the way of. It waits until you leave the board. */
-const BUSY = new Set<Room>(['title', 'review', 'lesson', 'rematch'])
+const BUSY = new Set<Room>(['title', 'review', 'finish', 'lesson', 'rematch'])
 
 /** Says so when you win a trophy, whichever room you're in. */
 export default function TrophyNews({ room }: { room: Room }) {

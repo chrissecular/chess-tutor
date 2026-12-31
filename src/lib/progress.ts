@@ -8,10 +8,12 @@ export interface Progress {
   seen: number
 }
 
-/** Rematches solved and opening lines finished. */
+/** Rematches solved, opening lines finished, and games won that had slipped away. */
 export interface Practice {
   solved: number
   lines: number
+  /** Missing from days saved before you could do this. */
+  won?: number
 }
 
 /** One line of the log. The numbers are worked out from the games each time, so nothing in it can go stale. */
@@ -104,10 +106,10 @@ export function buildLog(
   const ratingIn = (g: Game | undefined) => (g ? (g.me === 'w' ? g.white : g.black).rating : null)
 
   const practised = new Map<number, Practice>()
-  for (const [day, { solved, lines }] of Object.entries(practice)) {
+  for (const [day, { solved, lines, won = 0 }] of Object.entries(practice)) {
     const week = weekOf(started, day)
     const sum = practised.get(week) ?? { solved: 0, lines: 0 }
-    practised.set(week, { solved: sum.solved + solved, lines: sum.lines + lines })
+    practised.set(week, { solved: sum.solved + solved, lines: sum.lines + lines, ...((sum.won || won) && { won: (sum.won ?? 0) + won }) })
   }
 
   const entry = (week: number, games: Game[]): Entry => {

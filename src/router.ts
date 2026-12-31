@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export type Room = 'title' | 'today' | 'report' | 'progress' | 'trophies' | 'games' | 'review' | 'openings' | 'lesson' | 'rematch'
+export type Room = 'title' | 'today' | 'report' | 'progress' | 'trophies' | 'games' | 'review' | 'won' | 'finish' | 'openings' | 'lesson' | 'rematch'
 export interface Route {
   room: Room
   id?: string
@@ -17,6 +17,8 @@ const ROOMS: Record<string, Room> = {
   trophies: 'trophies',
   games: 'games',
   game: 'review',
+  won: 'won',
+  finish: 'finish',
   openings: 'openings',
   opening: 'lesson',
   rematch: 'rematch',
@@ -37,6 +39,10 @@ export const href = {
   trophies: (id?: string) => `#/trophies${id ? `/${id}` : ''}`,
   games: '#/games',
   game: (id: string, ply?: number) => `#/game/${encodeURIComponent(id)}${ply === undefined ? '' : `/${ply}`}`,
+  /** The games you were winning and didn't win. */
+  won: '#/won',
+  /** One of them, from where it was last yours to win. With a `ply`, any game from any move. */
+  finish: (id: string, ply?: number) => `#/finish/${encodeURIComponent(id)}${ply === undefined ? '' : `/${ply}`}`,
   openings: '#/openings',
   opening: (id: string, line?: string) => `#/opening/${id}${line ? `/${line}` : ''}`,
   rematch: (leak?: string) => `#/rematch${leak ? `/${leak}` : ''}`,

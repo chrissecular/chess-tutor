@@ -1,0 +1,13 @@
+@import './lesson.css';
+
+.finish-about {
+  display: flex;
+  gap: 0.3em;
+  min-width: 0;
+  font-size: 1.15rem;
+  white-space: nowrap;
+  & i { font-style: normal; }
+  & strong { overflow: hidden; text-overflow: ellipsis; font-weight: 750; }
+}
+.lesson.finish .hp-bar { background: var(--ink-3); }
+.lesson.finish .hp-plate span { color: var(--paper-3); }

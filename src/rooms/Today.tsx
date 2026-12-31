@@ -1,13 +1,16 @@
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { useBout } from '../bout'
 import { Piece } from '../components/board/Piece'
 import { Punch } from '../components/ui'
 import { openingById } from '../data/openings'
+import { howLabel } from '../lib/chesscom'
 import { explain, LEAKS } from '../lib/explain'
 import type { PieceKind } from '../lib/pieceShapes'
 import { dayOf } from '../lib/progress'
 import { findSpots } from '../lib/spots'
 import { dealHand, lastMoment, pickLine, type Hand, type LinePick } from '../lib/today'
+import { letSlip, type LetSlip } from '../lib/won'
 import { go, href, type Route } from '../router'
 import { hasUpdate, useStore } from '../store'
 import { current, useToday, type Round } from '../today'
@@ -49,6 +52,8 @@ export default function Today(_: { route: Route }) {
   const last = useMemo(() => lastMoment(games, analyses), [games, analyses])
   const spots = useMemo(() => findSpots(games, analyses), [games, analyses])
   const hand = useMemo(() => dealHand(spots, training.rematches, Date.now()), [spots, training.rematches, date])
+  const slipped = useMemo(() => letSlip(games, analyses).slipped, [games, analyses])
+  const halfway = useBout((s) => s.left?.id)
   const pick = useMemo(() => pickLine(library, training, Date.now()), [library, training, date])
 
   if (!profile || !user) return <SignInFirst />
@@ -108,6 +113,22 @@ export default function Today(_: { route: Route }) {
     },
   ]
 
+  // On top of the day's three, because playing a game out takes longer. Today is done without it.
+  const win = slipped.find((s) => (day?.win ? s.game.id === day.win : !training.finished[s.game.id]))
+  const bonus: Card | null = win
+    ? {
+        id: 'win',
+        mascot: 'k',
+        title: 'Bonus: win one back',
+        what: day?.done.win ? 'Done. You finished the job this time.' : halfway?.startsWith(`${win.game.id}:`) ? 'Under way. Pick up where you left off.' : gotAway(win),
+        done: !!day?.done.win,
+        start: () => {
+          open(user, { win: win.game.id })
+          go(href.round(href.finish(win.game.id)))
+        },
+      }
+    : null
+
   const playable = cards.filter((c) => c.start || c.done)
   const left = playable.filter((c) => !c.done).length
   const next = cards.find((c) => c.start && !c.done)
@@ -129,20 +150,7 @@ export default function Today(_: { route: Route }) {
       <ol className="rounds">
         {cards.map((c) => (
           <li key={c.id}>
-            <button type="button" className="slab" data-state={c.done ? 'done' : c === next ? 'now' : 'later'} disabled={!c.start} onClick={c.start}>
-              <i>
-                <Piece kind={c.mascot} color="w" />
-              </i>
-              <span>
-                <strong className="display">{c.title}</strong>
-                <small>{c.what}</small>
-              </span>
-              {c.done && (
-                <svg viewBox="0 0 24 24" width="30" role="img" aria-label="Done">
-                  <path d="m4 13 5 5L20 6" fill="none" stroke="currentColor" strokeWidth="4" />
-                </svg>
-              )}
-            </button>
+            <RoundCard card={c} now={c === next} />
           </li>
         ))}
       </ol>
@@ -155,8 +163,32 @@ export default function Today(_: { route: Route }) {
           Now go and play one
         </a>
       )}
+      {bonus && (
+        <div className="rounds">
+          <RoundCard card={bonus} />
+        </div>
+      )}
       <Week practice={training.practice} />
     </div>
+  )
+}
+
+function RoundCard({ card, now = false }: { card: Card; now?: boolean }) {
+  return (
+    <button type="button" className="slab" data-state={card.done ? 'done' : now ? 'now' : 'later'} disabled={!card.start} onClick={card.start}>
+      <i>
+        <Piece kind={card.mascot} color="w" />
+      </i>
+      <span>
+        <strong className="display">{card.title}</strong>
+        <small>{card.what}</small>
+      </span>
+      {card.done && (
+        <svg viewBox="0 0 24 24" width="30" role="img" aria-label="Done">
+          <path d="m4 13 5 5L20 6" fill="none" stroke="currentColor" strokeWidth="4" />
+        </svg>
+      )}
+    </button>
   )
 }
 
@@ -170,6 +202,11 @@ function about({ game, move }: NonNullable<ReturnType<typeof lastMoment>>): stri
   const story = move && explain(move)
   if (!move || !story) return `${RESULT[game.outcome]} ${rival}, with no slips worth stopping for.`
   return `${RESULT[game.outcome]} ${rival}. Your costliest move was ${Math.floor(move.ply / 2) + 1}${move.color === 'w' ? '.' : '...'} ${move.san}: ${story.title.toLowerCase()}.`
+}
+
+function gotAway({ game, ply, chance }: LetSlip): string {
+  const rival = (game.me === 'w' ? game.black : game.white).name
+  return `You had ${chance.toFixed(0)}% on move ${Math.floor(ply / 2) + 1} against ${rival}, and ${game.outcome === 'loss' ? 'lost' : 'drew'} by ${howLabel(game.how)}.`
 }
 
 function describe({ habit, reviews, spots }: Hand): string {

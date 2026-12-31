@@ -5,18 +5,19 @@ import { hasUpdate, useStore } from '../store'
 import { Mark } from './Mark'
 import './topbar.css'
 
-const TABS: { room: Room; also?: Room; label: string; to: string }[] = [
+const TABS: { room: Room; also?: Room[]; label: string; to: string }[] = [
   { room: 'today', label: 'Today', to: href.today },
   { room: 'report', label: 'Report', to: href.report },
-  { room: 'progress', also: 'trophies', label: 'Progress', to: href.progress },
-  { room: 'games', also: 'review', label: 'Games', to: href.games },
-  { room: 'openings', also: 'lesson', label: 'Openings', to: href.openings },
+  { room: 'progress', also: ['trophies'], label: 'Progress', to: href.progress },
+  { room: 'games', also: ['review', 'won', 'finish'], label: 'Games', to: href.games },
+  { room: 'openings', also: ['lesson'], label: 'Openings', to: href.openings },
   { room: 'rematch', label: 'Rematch', to: href.rematch() },
 ]
 
 /** Where the back arrow goes from the rooms where phones give the board the whole screen. */
 const BACK: Partial<Record<Room, { label: string; to: string }>> = {
   review: { label: 'Games', to: href.games },
+  finish: { label: 'Won games', to: href.won },
   lesson: { label: 'Openings', to: href.openings },
   rematch: { label: 'Report', to: href.report },
 }
@@ -25,7 +26,13 @@ export function TopBar({ room, route }: { room: Room; route: Route }) {
   const { profile, range, soundOn, toggleSound } = useStore()
   const update = useStore(hasUpdate)
   const trophies = useCabinet((s) => s.unseen.length > 0)
-  const back = route.today && BACK[room] ? { label: 'Today', to: href.today } : BACK[room]
+  const back =
+    route.today && BACK[room]
+      ? { label: 'Today', to: href.today }
+      : // Playing on from the middle of a review leads back to it.
+        room === 'finish' && route.id && route.sub
+        ? { label: 'The game', to: href.game(route.id, +route.sub) }
+        : BACK[room]
   if (room === 'title') return null
   return (
     <header className="topbar">
@@ -49,7 +56,7 @@ export function TopBar({ room, route }: { room: Room; route: Route }) {
             key={t.room}
             className="tab display"
             href={t.to}
-            aria-current={room === t.room || room === t.also ? 'page' : undefined}
+            aria-current={room === t.room || t.also?.includes(room) ? 'page' : undefined}
           >
             {t.label}
             {t.room === 'progress' && (update || trophies) && (

@@ -11,6 +11,8 @@ const COLOR: Record<Room, string> = {
   trophies: '#17120f',
   games: '#fff8e6',
   review: '#17120f',
+  won: '#17120f',
+  finish: '#17120f',
   openings: '#1f3fff',
   lesson: '#1f3fff',
   rematch: '#f2311f',

@@ -56,7 +56,7 @@ body:has(.strip) { --strip: 34px; }
 main { overflow-x: clip; }
 body[data-room='title'], body[data-room='today'] { --room: var(--yellow); }
 body[data-room='report'], body[data-room='progress'], body[data-room='games'] { --room: var(--paper); }
-body[data-room='review'], body[data-room='trophies'] { --room: var(--ink); color: var(--paper); }
+body:is([data-room='review'], [data-room='won'], [data-room='finish'], [data-room='trophies']) { --room: var(--ink); color: var(--paper); }
 body[data-room='openings'], body[data-room='lesson'] { --room: var(--blue); color: var(--paper); }
 body[data-room='rematch'] { --room: var(--red); color: var(--paper); }
 
@@ -73,7 +73,7 @@ svg { display: block; }
   outline: 3px solid var(--focus, var(--ink));
   outline-offset: 3px;
 }
-body[data-room='review'], body[data-room='trophies'], body[data-room='openings'], body[data-room='lesson'], body[data-room='rematch'] {
+body:is([data-room='review'], [data-room='won'], [data-room='finish'], [data-room='trophies'], [data-room='openings'], [data-room='lesson'], [data-room='rematch']) {
   --focus: var(--yellow);
 }
 
