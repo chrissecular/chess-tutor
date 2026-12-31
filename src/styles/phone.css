@@ -163,6 +163,11 @@
     }
     & .tab { flex: 1; padding-inline: 4px; font-size: 0.88rem; font-stretch: 74%; }
     & .corner { margin-left: auto; gap: 4px; }
+    /* Two lines, as in the full logo, to leave room for your name and dates. */
+    & .logo { gap: 5px; font-size: 1.12rem; }
+    & .logo > .mark { width: 42px; }
+    & .logo b { display: block; }
+    & .who { min-width: 0; }
     & .who { font-size: 0.9rem; min-height: 40px; }
     & .who small { font-size: 0.72rem; }
     & .strip { height: var(--strip); padding-inline: 14px; font-size: 0.84rem; line-height: 1.25; }

@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ffc800"/><path fill="#17120f" d="M27 82C26 66 43 60 46 47c-6 5-12 4-16 9-3 4-8 5-11.500 1.500C15 54 15 49 18 45c3-4 5-8 7-13 3-7 8-12 15-14.500l1-9q.3-2 2-.7l9 7.700C70 19 80 36 79 58c-.3 9-2 17-4 24h4q3 0 3 3v3q0 3-3 3H21q-3 0-3-3v-3q0-3 3-3z"/><circle cx="37" cy="30" r="4" fill="#ffc800"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Chess Tutor">
+  <clipPath id="tile"><rect width="512" height="512" rx="84"/></clipPath>
+  <g clip-path="url(#tile)">
+  <path fill="#ffc800" d="M0 0H512V512H0Z"/>
+  <g transform="translate(-92 -8) scale(1.22)">
+  <g stroke="#17120f" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path fill="#17120f" d="M160 500L100 500L88 456L134 420L78 388L134 352L84 312L142 284L108 238L176 214L230 500Z"/>
+    <g class="tails">
+      <path fill="#c81f10" d="M168 196C126 206 92 184 18 212L48 236L30 270C90 252 134 248 176 222Z"/>
+      <path fill="#f2311f" d="M172 178C132 164 112 118 36 112L58 146L22 172C86 174 122 206 168 212Z"/>
+    </g>
+    <path stroke="none" fill="#fff8e6" d="M160 492C142 396 142 292 178 200C192 152 218 118 252 100L262 26L316 88C350 100 374 126 392 160L466 268L462 316L432 346L374 340L324 346C326 382 354 412 394 436L404 492Z"/>
+    <path stroke="none" fill="#d9c193" d="M262 272C266 310 288 334 324 346C326 382 354 412 394 436L404 492H310C252 430 240 340 262 272ZM276 62L281 98L306 92Z"/>
+    <path d="M160 492C142 396 142 292 178 200C192 152 218 118 252 100L262 26L316 88C350 100 374 126 392 160L466 268L462 316L432 346L374 340L324 346C326 382 354 412 394 436L404 492"/>
+    <path fill="#f2311f" d="M168 176C238 130 306 118 374 134L404 180C332 164 250 178 152 230C154 210 160 192 168 176Z"/>
+    <path stroke-width="14" d="M324 346C290 336 268 314 262 276"/>
+  </g>
+  <path fill="#17120f" d="M286 212L374 246L352 268C318 276 292 254 286 212Z"/>
+  </g>
+  </g>
+</svg>

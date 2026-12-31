@@ -39,15 +39,15 @@ export function monthInRange(url: string, range: DateRange): boolean {
   return Date.UTC(+y, +m, 1) / 1000 > start && Date.UTC(+y, +m - 1, 1) / 1000 < stop
 }
 
-const written = (day: string) =>
-  midnight(day).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const dates = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const written = (day: string) => dates.format(midnight(day))
 
-/** "2026 onwards", "2025", "Since 5 Mar 2026", "5 Mar 2025 to 1 Jun 2025". */
+/** "2026 onwards", "2025", "Since 5 Mar 2026", "5 – 28 Mar 2026". */
 export function rangeLabel({ from, to }: DateRange): string {
   if (!from && !to) return 'All games'
   const year = from?.endsWith('-01-01') ? from.slice(0, 4) : null
   if (year && !to) return `${year} onwards`
   if (year && to === `${year}-12-31`) return year
   if (!to) return `Since ${written(from!)}`
-  return from ? `${written(from)} to ${written(to)}` : `Up to ${written(to)}`
+  return from ? dates.formatRange(midnight(from), midnight(to)) : `Up to ${written(to)}`
 }

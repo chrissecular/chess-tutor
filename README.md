@@ -1,4 +1,7 @@
-# Chess Tutor
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg" />
+  <img src="brand/logo.svg" alt="Chess Tutor" width="420" />
+</picture>
 
 Type in your chess.com username. Chess Tutor pulls in your games, replays them with Stockfish, works out which habits are costing you the most, and drills you on the exact positions you got wrong. It also teaches openings, move by move.
 
@@ -54,6 +57,10 @@ npm run book               # rebuilds the opening name database
 ```
 
 The games in `tests/fixtures` are synthetic. `scripts/make-fixture.mjs` generates them.
+
+## Logo
+
+The `brand` folder has the full logo for light and dark backgrounds, as SVG and PNG, and a 1024px square icon. The top bar uses `src/assets/mark.svg`, and `public` holds the browser tab and home screen icons.
 
 ## Credits
 

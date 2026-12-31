@@ -42,5 +42,7 @@ describe('choosing dates', () => {
     expect(rangeLabel({ from: '2025-01-01', to: '2025-12-31' })).toBe('2025')
     expect(rangeLabel({ from: '2026-03-05', to: null })).toMatch(/^Since .*2026/)
     expect(rangeLabel({ from: null, to: '2026-03-05' })).toMatch(/^Up to .*2026/)
+    // One year between them, said once.
+    expect(rangeLabel({ from: '2026-03-05', to: '2026-03-28' }).match(/2026/g)).toHaveLength(1)
   })
 })

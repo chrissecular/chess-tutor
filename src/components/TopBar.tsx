@@ -1,6 +1,7 @@
 import { rangeLabel } from '../lib/range'
 import { href, type Room } from '../router'
 import { useStore } from '../store'
+import { Mark } from './Mark'
 import './topbar.css'
 
 const TABS: { room: Room; also?: Room; label: string; to: string }[] = [
@@ -31,7 +32,10 @@ export function TopBar({ room }: { room: Room }) {
         </a>
       )}
       <a className="logo display" href={href.title} aria-label="Chess Tutor, home">
-        Chess<b>Tutor</b>
+        <Mark />
+        <span>
+          Chess<b>Tutor</b>
+        </span>
       </a>
       <nav aria-label="Main">
         {TABS.map((t) => (
