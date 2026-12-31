@@ -93,12 +93,15 @@ export function SignInFirst() {
 
 function Checking({ insights }: { insights: Insights }) {
   const scan = useStore((s) => s.scan)
+  const engineDown = useStore((s) => s.engineDown)
   return (
     <section className="verdict checking">
       <div>
         <Punch width={66}>Watching your games back</Punch>
         <p className="lede">
-          {scan.running
+          {scan.running && engineDown
+            ? 'Your games are loaded. They’ll be checked as soon as the chess engine is running.'
+            : scan.running
             ? 'Stockfish is replaying your latest games on this computer. The first findings show up within a minute.'
             : `${insights.total.games.toLocaleString()} games loaded. Start a check to find out what costs you the most.`}
         </p>

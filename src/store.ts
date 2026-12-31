@@ -33,6 +33,8 @@ interface State {
   /** Months fetched / months that exist, while games stream in. */
   months: { done: number; total: number }
   error: string | null
+  /** The engine didn't load, or stopped. Everything being checked waits for `retryEngine`. */
+  engineDown: boolean
   scan: Scan
   soundOn: boolean
 
@@ -45,6 +47,7 @@ interface State {
   stopScan(): void
   /** Checks one game right now, ahead of any running scan. */
   analyseNow(id: string, onProgress: (p: number) => void, signal: AbortSignal): Promise<Analysis>
+  retryEngine(): void
   toggleSound(): void
 }
 
@@ -62,7 +65,8 @@ const read = <T>(key: string, fallback: T): T => {
 
 let pool: EnginePool | undefined
 const cores = () => Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))
-const enginePool = () => (pool ??= new EnginePool(cores(), workerTransport))
+const engineDown = () => useStore.setState({ engineDown: true })
+const enginePool = () => (pool ??= new EnginePool(cores(), workerTransport, engineDown))
 
 let session = new AbortController()
 let scanning: AbortController | undefined
@@ -168,6 +172,7 @@ export const useStore = create<State>()((set, get) => {
     loading: 'idle',
     months: { done: 0, total: 0 },
     error: null,
+    engineDown: false,
     scan: { running: false, done: 0, total: 0, current: 0 },
     soundOn: read(SOUND_KEY, true),
 
@@ -256,6 +261,12 @@ export const useStore = create<State>()((set, get) => {
       }
     },
 
+    retryEngine() {
+      set({ engineDown: false })
+      pool?.restart()
+      live?.restart()
+    },
+
     toggleSound() {
       const soundOn = !get().soundOn
       localStorage.setItem(SOUND_KEY, JSON.stringify(soundOn))
@@ -269,7 +280,7 @@ setSoundEnabled(useStore.getState().soundOn)
 
 /** A second engine for live questions, so the background scan never makes you wait. */
 let live: EnginePool | undefined
-export const liveEngine = () => (live ??= new EnginePool(1, workerTransport))
+export const liveEngine = () => (live ??= new EnginePool(1, workerTransport, engineDown))
 
 const message = (error: unknown) =>
   error instanceof ChessComError ? error.message : 'Something went wrong loading your games. Try again.'

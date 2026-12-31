@@ -234,6 +234,8 @@
     /* Report: one page at a time, swiped sideways */
     & .report { display: flex; flex-direction: column; gap: 0; padding-inline: 0; }
     & .pages {
+      /* Holds the hidden labels on later pages, which would otherwise stretch the whole layout sideways. */
+      position: relative;
       display: flex;
       flex: 1;
       min-height: 0;

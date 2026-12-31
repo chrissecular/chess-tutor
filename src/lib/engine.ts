@@ -3,7 +3,8 @@ import type { Score } from './types'
 /** A line-based pipe to a UCI engine: a web worker in the app, a child process in tests. */
 export interface Transport {
   post(line: string): void
-  listen(onLine: (line: string) => void): void
+  /** `onFail` is for an engine that never loads, or dies: it won't answer again. */
+  listen(onLine: (line: string) => void, onFail: () => void): void
   close(): void
 }
 
@@ -29,25 +30,44 @@ export interface SearchOptions {
   signal?: AbortSignal
 }
 
+/** The engine didn't load, or it stopped. */
+export class EngineError extends Error {
+  constructor() {
+    super('The chess engine is not running.')
+  }
+}
+
 export class Engine {
   #io: Transport
   #ready: Promise<void>
   #onLine: (line: string) => void = () => {}
+  #dead = false
+  /** Lets go of whatever is waiting on the engine right now. */
+  #giveUp: (reason: EngineError) => void = () => {}
   #tail: Promise<unknown> = Promise.resolve()
   #multiPv = 1
   #skill = 20
 
   constructor(io: Transport) {
     this.#io = io
-    io.listen((line) => this.#onLine(line))
+    io.listen((line) => this.#onLine(line), () => this.#fail())
     this.#ready = this.#until('uciok', 'uci').then(() => {
       io.post('setoption name Hash value 32')
       return this.#until('readyok', 'isready')
     })
+    // Searches see this failure too. Without one waiting, it isn't news.
+    this.#ready.catch(() => {})
+  }
+
+  #fail() {
+    this.#dead = true
+    this.#giveUp(new EngineError())
   }
 
   #until(reply: string, command: string): Promise<void> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      if (this.#dead) return reject(new EngineError())
+      this.#giveUp = reject
       this.#onLine = (line) => line.startsWith(reply) && resolve()
       this.#io.post(command)
     })
@@ -63,10 +83,12 @@ export class Engine {
   async #search(fen: string, { depth, movetime, lines = 1, skill = 20, onInfo, signal }: SearchOptions) {
     await this.#ready
     signal?.throwIfAborted()
+    if (this.#dead) throw new EngineError()
     if (lines !== this.#multiPv) this.#io.post(`setoption name MultiPV value ${(this.#multiPv = lines)}`)
     if (skill !== this.#skill) this.#io.post(`setoption name Skill Level value ${(this.#skill = skill)}`)
 
     return new Promise<SearchResult>((resolve, reject) => {
+      this.#giveUp = reject
       const result: SearchResult = { depth: 0, lines: [], best: null }
       const stop = () => this.#io.post('stop')
       signal?.addEventListener('abort', stop, { once: true })
@@ -92,6 +114,7 @@ export class Engine {
   }
 
   close() {
+    this.#fail()
     this.#io.close()
   }
 }
@@ -110,33 +133,87 @@ export function parseInfo(line: string): { index: number; depth: number; line: L
 }
 
 export function workerTransport(): Transport {
-  const worker = new Worker(new URL('engine/stockfish-19-lite-single.js', document.baseURI))
+  const at = (path: string) => new URL(path, document.baseURI).href
+  // Stockfish reads the address of its .wasm from the hash.
+  const worker = new Worker(`${at('engine-worker.js')}#${encodeURIComponent(at('engine/stockfish-19-lite-single.wasm'))}`)
   return {
     post: (line) => worker.postMessage(line),
-    listen: (onLine) => (worker.onmessage = (e) => typeof e.data === 'string' && onLine(e.data)),
+    listen: (onLine, onFail) => {
+      worker.onmessage = (e) => typeof e.data === 'string' && onLine(e.data)
+      // Fires if a script can't load, or on any error the engine doesn't catch.
+      worker.onerror = onFail
+    },
     close: () => worker.terminate(),
   }
 }
 
-/** Spreads searches over several engines, so a game's positions are checked in parallel. */
+/**
+ * Spreads searches over several engines, so a game's positions are checked in parallel.
+ * If an engine fails, the pool stops and calls `onDown`. Searches aren't lost: they wait for `restart`.
+ */
 export class EnginePool {
+  #open: () => Engine[]
   #engines: Engine[]
   #load: number[]
-  constructor(size: number, open: () => Transport) {
-    this.#engines = Array.from({ length: size }, () => new Engine(open()))
+  #onDown: () => void
+  #down = false
+  #waiting = new Set<() => void>()
+  constructor(size: number, open: () => Transport, onDown: () => void = () => {}) {
+    this.#open = () => Array.from({ length: size }, () => new Engine(open()))
+    this.#engines = this.#open()
     this.#load = this.#engines.map(() => 0)
+    this.#onDown = onDown
   }
   get size() {
     return this.#engines.length
   }
   async search(fen: string, options: SearchOptions): Promise<SearchResult> {
-    const i = this.#load.indexOf(Math.min(...this.#load))
-    this.#load[i]++
-    try {
-      return await this.#engines[i].search(fen, options)
-    } finally {
-      this.#load[i]--
+    for (;;) {
+      if (this.#down) await this.#restarted(options.signal)
+      const engines = this.#engines
+      const load = this.#load
+      const i = load.indexOf(Math.min(...load))
+      load[i]++
+      try {
+        return await engines[i].search(fen, options)
+      } catch (error) {
+        if (!(error instanceof EngineError)) throw error
+        // The rest of a stopped pool fails too. Only the first one is news.
+        if (engines === this.#engines && !this.#down) this.#stop()
+      } finally {
+        load[i]--
+      }
     }
+  }
+  #stop() {
+    this.#down = true
+    this.close()
+    this.#onDown()
+  }
+  #restarted(signal?: AbortSignal) {
+    return new Promise<void>((resolve, reject) => {
+      if (signal?.aborted) return reject(signal.reason)
+      const cancel = () => {
+        this.#waiting.delete(go)
+        reject(signal!.reason)
+      }
+      const go = () => {
+        signal?.removeEventListener('abort', cancel)
+        resolve()
+      }
+      signal?.addEventListener('abort', cancel, { once: true })
+      this.#waiting.add(go)
+    })
+  }
+  /** Loads the engine again after a failure, and picks up every search that was waiting. */
+  restart() {
+    if (!this.#down) return
+    this.#down = false
+    this.#engines = this.#open()
+    this.#load = this.#engines.map(() => 0)
+    const waiting = [...this.#waiting]
+    this.#waiting.clear()
+    for (const go of waiting) go()
   }
   close() {
     for (const engine of this.#engines) engine.close()

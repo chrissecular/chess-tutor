@@ -51,6 +51,7 @@ export default function Review({ route }: { route: Route }) {
 function Versus({ game, ready, onDone }: { game: Game; ready: boolean; onDone: () => void }) {
   const [progress, setProgress] = useState(0)
   const [failed, setFailed] = useState(false)
+  const engineDown = useStore((s) => s.engineDown)
   useEffect(() => {
     if (ready) {
       const timer = setTimeout(onDone, 1150)
@@ -104,7 +105,7 @@ function Versus({ game, ready, onDone }: { game: Game; ready: boolean; onDone: (
           ) : (
             <>
               <i style={{ transform: `scaleX(${progress})` }} />
-              <span>Checking every move, {Math.round(progress * 100)}%</span>
+              <span>{engineDown ? 'Waiting for the chess engine' : `Checking every move, ${Math.round(progress * 100)}%`}</span>
             </>
           )}
         </div>
