@@ -40,6 +40,8 @@
   bottom: clamp(20px, 5vh, 56px);
   width: min(520px, calc(100% - 2 * var(--gutter)));
   display: grid;
+  /* Never wider than the panel, or the button runs off a phone held sideways. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   justify-items: start;
 }

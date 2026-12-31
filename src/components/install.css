@@ -1,0 +1,86 @@
+/* The offer on the title screen */
+.install-card {
+  --slab: var(--paper);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 7px 24px 7px 22px;
+  text-align: left;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  transition: transform 0.25s var(--snap);
+  &::before { box-shadow: inset 0 0 0 3px var(--ink); transition: background-color 0.12s; }
+  &:hover::before { background: var(--paper-2); }
+  &:active { transform: scale(0.97); }
+  & img { display: block; border-radius: 10px; }
+  & strong { display: block; font-size: 1.08rem; font-weight: 800; }
+}
+
+/* The steps. The frame, header and buttons come from account.css. */
+.install {
+  /* With a notch, the app runs under the status bar. */
+  max-height: calc(100dvh - 24px - 2 * var(--top));
+  & ol { display: grid; gap: 14px; }
+  & li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
+  & li > b { font-size: 1.9rem; color: var(--red-2); align-self: start; }
+  & li p { font-size: 1.05rem; line-height: 1.35; }
+  & strong { font-weight: 800; }
+  & small { display: block; margin-top: 2px; font-size: 0.9rem; line-height: 1.35; color: #5d4f43; }
+  & .account-hint { padding-top: 12px; border-top: 2px solid var(--paper-3); }
+  /* On short screens the steps scroll and the buttons stay put. */
+  & form { padding-bottom: 0; }
+  & footer { position: sticky; bottom: 0; margin-inline: calc(-1 * var(--pad)); padding: 8px var(--pad) 14px calc(var(--pad) + 5px); background: var(--paper); }
+}
+.look { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px var(--paper-3); }
+
+/* A little Safari address bar */
+.bar {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  & i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+  & [data-tap] { background: var(--yellow); box-shadow: 0 0 0 3px var(--ink); animation: tap-here 1.6s var(--out) infinite; }
+}
+.bar-address {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding-inline: 46px;
+  border-radius: 23px;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--paper-3);
+  & i { position: absolute; left: 5px; }
+}
+@keyframes tap-here {
+  50% { transform: scale(1.12); }
+}
+@media (max-width: 480px) {
+  .install ol { gap: 11px; }
+}
+@media (max-height: 600px) {
+  .install form { gap: 9px; padding-bottom: 0; }
+  .install header { padding-block: 0; }
+  .install ol { gap: 7px; }
+  .install li p { font-size: 1rem; }
+  .install .account-hint { padding-top: 8px; line-height: 1.35; }
+  .install footer { padding-block: 4px 9px; }
+  .install .btn { min-height: 44px; }
+  .look { width: 42px; height: 42px; }
+  .bar-address { height: 42px; }
+  .bar i { width: 32px; height: 32px; }
+}
+@media (max-width: 350px) {
+  .install .btn { padding-inline: 0.8em; font-size: 0.82rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar [data-tap] { animation: none; }
+}

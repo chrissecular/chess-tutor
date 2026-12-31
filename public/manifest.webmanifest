@@ -1,0 +1,16 @@
+{
+  "name": "Chess Tutor",
+  "short_name": "Chess Tutor",
+  "description": "Reviews your chess.com games, finds where you go wrong, and trains you to stop doing it.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffc800",
+  "theme_color": "#ffc800",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

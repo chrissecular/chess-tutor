@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { HomeScreenCard } from '../components/HomeScreenGuide'
 import { go, href, type Route } from '../router'
 import { useStore } from '../store'
 import './title.css'
@@ -60,6 +61,7 @@ export default function Title(_: { route: Route }) {
         <a className="skip" href={href.openings}>
           Or go straight to learning openings
         </a>
+        <HomeScreenCard />
       </div>
     </div>
   )
