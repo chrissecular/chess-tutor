@@ -59,6 +59,8 @@
   &[aria-current]::before { transform: skewX(var(--slant)) scaleY(1); }
   &:focus-visible { outline-offset: -6px; }
 }
+/* Something new behind this tab */
+.fresh { position: absolute; top: 24%; right: 3px; width: 11px; height: 9px; background: var(--red); transform: skewX(var(--slant)); }
 .back { display: none; }
 .corner { display: flex; align-items: center; gap: 12px; }
 .mute { width: 44px; height: 44px; display: grid; place-items: center; }

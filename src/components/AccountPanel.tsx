@@ -52,7 +52,7 @@ function Panel({ name }: { name: string }) {
             </svg>
           </button>
         </header>
-        <p>Your report, games list and rematches will only use games from these dates.</p>
+        <p>Your report, games list and rematches will only use games from these dates. Progress counts them all.</p>
         <div className="account-quick" role="group" aria-label="Shortcuts">
           {shortcuts.map((s) => (
             <button key={rangeLabel(s)} type="button" aria-pressed={same(s, draft)} onClick={() => setDraft(s)}>

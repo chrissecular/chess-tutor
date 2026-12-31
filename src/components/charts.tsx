@@ -152,3 +152,31 @@ export function RateBars({ buckets, title }: { buckets: Bucket[]; title: string 
     </div>
   )
 }
+
+export interface WeekBar {
+  key: number
+  name: string
+  /** What fits under a bar. */
+  short: string
+  /** Null where there's nothing to count. */
+  value: number | null
+  kind: 'before' | 'week' | 'live'
+}
+
+/** One small column per week, each with its number on top. Give a set of these the same `max` and they compare. */
+export function WeekBars({ bars, max, label }: { bars: WeekBar[]; max: number; label: string }) {
+  const read = bars.map((b) => `${b.name}: ${b.value === null ? 'nothing checked' : b.value.toFixed(1)}`).join('. ')
+  return (
+    <div className="week-bars" role="img" aria-label={`${label}. ${read}.`}>
+      {bars.map((b) => (
+        <div key={b.key} data-kind={b.kind} title={b.value === null ? `${b.name}: nothing checked` : `${b.name}: ${b.value.toFixed(1)} a game`}>
+          <span>
+            <b>{b.value === null ? '' : b.value.toFixed(1)}</b>
+            {b.value !== null && <i style={{ height: `${(b.value / max) * 100}%` }} />}
+          </span>
+          <small>{b.short}</small>
+        </div>
+      ))}
+    </div>
+  )
+}

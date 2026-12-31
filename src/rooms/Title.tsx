@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { HomeScreenCard } from '../components/HomeScreenGuide'
 import { go, href, type Route } from '../router'
-import { useStore } from '../store'
+import { hasUpdate, useStore } from '../store'
 import './title.css'
 
 const TitleScene = lazy(() => import('../components/three/TitleScene'))
@@ -19,7 +19,9 @@ export default function Title(_: { route: Route }) {
     const same = profile?.username.toLowerCase() === name.trim().toLowerCase() && useStore.getState().library.length
     if (same || (await signIn(name))) {
       setDive(true)
-      setTimeout(() => go(href.report), 420)
+      // Once a week, there's an update to open first.
+      const to = hasUpdate(useStore.getState()) ? href.progress : href.report
+      setTimeout(() => go(to), 420)
     }
   }
 

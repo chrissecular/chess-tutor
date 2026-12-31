@@ -11,7 +11,7 @@ export const isAllTime = (r: DateRange) => !r.from && !r.to
 export const onwards = (year: number): DateRange => ({ from: `${year}-01-01`, to: null })
 
 /** Local midnight at the start of a day, `plus` days on. */
-const midnight = (day: string, plus = 0) => {
+export const midnight = (day: string, plus = 0) => {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(y, m - 1, d + plus)
 }

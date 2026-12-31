@@ -309,6 +309,24 @@
     & .rc-body { padding-block: 22px 2px; }
     & .rc-plot { height: clamp(130px, 30dvh, 280px); }
 
+    /* Progress: a log only gets longer, so this one scrolls down */
+    & .room.progress { overflow: hidden auto; overscroll-behavior: contain; align-content: start; gap: 40px; padding-bottom: calc(var(--nav) + 28px); }
+    & .update { gap: 18px; padding-top: 2px; }
+    & .update-words { gap: 10px; }
+    & .update-words h1 { font-size: 3.1rem; }
+    & .progress .record { gap: 20px 18px; padding: 24px 30px; margin: 0 12px; }
+    & .progress .record strong { font-size: 2.7rem; }
+    & .progress .record .change { font-size: 0.84rem; }
+    & .next .btn { margin-left: 4px; }
+    & .habits { grid-template-columns: 1fr; gap: 26px; }
+    & .log :is(th, td) { padding: 10px 8px 10px 0; }
+    & .log :is(th, td):last-child { padding-right: 0; }
+    & .log td { font-size: 1.02rem; }
+    & .log thead th { font-size: 0.8rem; }
+    & .log tbody th { font-size: 1rem; }
+    & .log tbody th small { font-size: 0.82rem; }
+    & .log .change { font-size: 0.8rem; }
+
     /* Games: the frame stays put and only the list moves */
     & .games { grid-template: 'title check' auto 'show show' auto 'list list' minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 10px; }
     & :is(.games header, .games-tools) { display: contents; }
