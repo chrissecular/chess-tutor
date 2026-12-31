@@ -1,0 +1,75 @@
+.trophy-art {
+  --e-ink: var(--ink);
+  --e: var(--paper);
+  --e-dark: #d9c193;
+  --e-red: var(--red);
+  --e-green: var(--good);
+  --e-blue: #4f74ff;
+  --e-gold: var(--yellow);
+  --e-brown: #b9713a;
+  display: block;
+  width: 100%;
+  overflow: visible;
+  &[data-metal='bronze'] { --m: #dc8a4c; --m-dark: #a95f2b; --m-light: #f6b98b; }
+  &[data-metal='silver'] { --m: #c9d1db; --m-dark: #919dad; --m-light: #f4f7fa; }
+  &[data-metal='gold'] { --m: #ffc800; --m-dark: #d99300; --m-light: #ffe88a; }
+  &[data-shelf='ring'] { --c: #f2311f; --c-dark: #c81f10; }
+  &[data-shelf='finish'] { --c: #1f3fff; --c-dark: #1730cc; }
+  &[data-shelf='clean'] { --c: #00a866; --c-dark: #008350; }
+  &[data-shelf='ladder'] { --c: #8a3ffc; --c-dark: #6a24d1; }
+  &[data-shelf='dojo'] { --c: #ff7a1a; --c-dark: #d65a00; }
+  &[data-shelf='long'] { --c: #0f9bb4; --c-dark: #0a7488; }
+  /* A statue is cast in one metal. */
+  &[data-form='figure'] { --e: var(--m); --e-dark: var(--m-dark); }
+}
+.trophy-word {
+  font-family: var(--display);
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 78%;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--e);
+  paint-order: stroke;
+  &.plain { fill: var(--e-ink); stroke: none; }
+}
+/* Not won yet: the same drawing with the lights off. */
+.trophy-art[data-locked] {
+  --m: var(--dim); --m-dark: var(--dim-2); --m-light: var(--dim);
+  --c: var(--dim-2); --c-dark: var(--dim-2);
+  --e: var(--dim); --e-dark: var(--dim-2); --e-ink: var(--dim-ink);
+  --e-red: var(--dim-2); --e-green: var(--dim-2); --e-blue: var(--dim-2); --e-gold: var(--dim); --e-brown: var(--dim-2);
+}
+
+/* Won just now. Over everything but the top bar and the change of rooms. */
+.trophy-news { position: fixed; z-index: 48; top: calc(var(--bar) + var(--strip, 0px) + 12px); right: max(24px, env(safe-area-inset-right)); }
+.trophy-toast {
+  --slab: var(--yellow);
+  --slant: -5deg;
+  --focus: var(--ink);
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  &::before { box-shadow: 0 0 0 4px var(--ink); }
+  & a {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 230px;
+    padding: 9px 4px 9px 20px;
+    text-decoration: none;
+  }
+  & small { display: block; font-size: 0.92rem; font-weight: 700; line-height: 1.2; }
+  & strong { display: block; margin-top: 4px; font-size: 1.45rem; font-stretch: 70%; line-height: 0.95; }
+  & button { display: grid; place-items: center; width: 48px; align-self: stretch; }
+  & .trophy-art { animation: trophy-hop 0.7s 0.25s var(--out) 2; }
+}
+@keyframes trophy-hop {
+  35% { transform: translateY(-9px) rotate(-7deg); }
+  70% { transform: translateY(0) rotate(4deg); }
+}
+@media (max-width: 620px) {
+  .trophy-news { inset-inline: 22px; }
+}

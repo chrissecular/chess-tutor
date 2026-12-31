@@ -1,3 +1,4 @@
+import { useCabinet } from '../cabinet'
 import { rangeLabel } from '../lib/range'
 import { href, type Room } from '../router'
 import { hasUpdate, useStore } from '../store'
@@ -6,7 +7,7 @@ import './topbar.css'
 
 const TABS: { room: Room; also?: Room; label: string; to: string }[] = [
   { room: 'report', label: 'Report', to: href.report },
-  { room: 'progress', label: 'Progress', to: href.progress },
+  { room: 'progress', also: 'trophies', label: 'Progress', to: href.progress },
   { room: 'games', also: 'review', label: 'Games', to: href.games },
   { room: 'openings', also: 'lesson', label: 'Openings', to: href.openings },
   { room: 'rematch', label: 'Rematch', to: href.rematch() },
@@ -22,6 +23,7 @@ const BACK: Partial<Record<Room, { label: string; to: string }>> = {
 export function TopBar({ room }: { room: Room }) {
   const { profile, range, soundOn, toggleSound } = useStore()
   const update = useStore(hasUpdate)
+  const trophies = useCabinet((s) => s.unseen.length > 0)
   if (room === 'title') return null
   return (
     <header className="topbar">
@@ -48,9 +50,9 @@ export function TopBar({ room }: { room: Room }) {
             aria-current={room === t.room || room === t.also ? 'page' : undefined}
           >
             {t.label}
-            {t.room === 'progress' && update && (
+            {t.room === 'progress' && (update || trophies) && (
               <i className="fresh">
-                <span className="sr">, new weekly update</span>
+                <span className="sr">{update ? ', new weekly update' : ', new trophies'}</span>
               </i>
             )}
           </a>

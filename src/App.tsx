@@ -12,6 +12,7 @@ const ROOMS: Record<Room, ComponentType<{ route: Route }>> = {
   title: Title,
   report: lazy(() => import('./rooms/Report')),
   progress: lazy(() => import('./rooms/Progress')),
+  trophies: lazy(() => import('./rooms/Trophies')),
   games: lazy(() => import('./rooms/Games')),
   review: lazy(() => import('./rooms/Review')),
   openings: lazy(() => import('./rooms/Openings')),
@@ -19,10 +20,14 @@ const ROOMS: Record<Room, ComponentType<{ route: Route }>> = {
   rematch: lazy(() => import('./rooms/Rematch')),
 }
 
+/** Also what notices that you've won one. */
+const TrophyNews = lazy(() => import('./components/TrophyNews'))
+
 export function App() {
   const route = useRoute()
   const { shown, wipe } = useRoomWipe(route)
   const Screen = ROOMS[shown.room]
+  const signedIn = useStore((s) => !!s.profile)
 
   // A returning player's games load straight from this browser, then refresh.
   useEffect(() => {
@@ -45,6 +50,11 @@ export function App() {
         </Suspense>
       </main>
       <AccountPanel />
+      {signedIn && (
+        <Suspense fallback={null}>
+          <TrophyNews room={shown.room} />
+        </Suspense>
+      )}
       {wipe}
     </MotionConfig>
   )

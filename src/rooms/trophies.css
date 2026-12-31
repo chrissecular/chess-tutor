@@ -1,0 +1,220 @@
+body[data-room='trophies'], .cabinet { --dim: #5b4e45; --dim-2: #43382f; --dim-ink: #241c18; }
+
+.trophies { display: grid; gap: clamp(40px, 5vw, 64px); }
+.cabinet-head {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  & h1 { font-size: clamp(3.2rem, 9.5vw, 8.4rem); }
+}
+.cabinet-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: -12px;
+  font-weight: 700;
+  text-decoration: none;
+  & svg { color: var(--yellow); }
+  &:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+.cabinet-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: 1.12rem;
+  font-weight: 650;
+  & > strong { font-size: 3.4rem; color: var(--yellow); margin-right: -4px; }
+}
+.metals { display: flex; gap: 16px; }
+.metal {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 1rem;
+  color: var(--paper-3);
+  &::before { content: ''; width: 15px; height: 12px; background: var(--m); transform: skewX(var(--slant)); }
+  &[data-metal='bronze'] { --m: #dc8a4c; }
+  &[data-metal='silver'] { --m: #c9d1db; }
+  &[data-metal='gold'] { --m: #ffc800; }
+}
+
+.trophy-bar {
+  display: block;
+  height: 7px;
+  overflow: hidden;
+  background: var(--ink-3);
+  transform: skewX(var(--slant));
+  & i { display: block; height: 100%; background: var(--yellow); transform-origin: 0 0; }
+}
+
+.near {
+  display: grid;
+  gap: 12px;
+  & h2 { font-size: 1.6rem; }
+  & ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px 28px; }
+  & button {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 8px 4px;
+    text-align: left;
+  }
+  & button > span { display: grid; gap: 5px; }
+  & strong { font-size: 1.08rem; font-weight: 750; line-height: 1.2; }
+  & small { font-size: 0.92rem; color: var(--paper-3); }
+}
+
+.shelf {
+  --wood: #8f5b32;
+  --wood-dark: #5f3a1d;
+  display: grid;
+  gap: 14px;
+  & > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+  & h2 { font-size: clamp(1.8rem, 3.6vw, 3rem); }
+  & header b { font-size: 1.1rem; color: var(--yellow); }
+  & header p { flex-basis: 100%; color: var(--paper-3); }
+  /* The plank runs on past the last trophy and gets cut off here. */
+  & ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); row-gap: 28px; overflow: clip; }
+}
+.trophy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  &:focus-visible { outline-offset: -4px; }
+  & > strong { padding: 14px 6px 0; font-size: 1rem; font-weight: 750; line-height: 1.2; text-wrap: balance; color: #ab9c8b; }
+  & > small { padding-top: 3px; font-size: 0.88rem; font-weight: 550; color: var(--paper-3); }
+  & > .trophy-bar { width: 58%; margin-top: 9px; }
+  &[data-won] > strong { color: var(--paper); }
+}
+@media (hover: hover) {
+  .trophy:hover > strong, .near button:hover strong { color: var(--yellow); }
+  .trophy:hover .trophy-art { transform: scale(1.07) rotate(-2deg); }
+}
+.trophy-stand {
+  position: relative;
+  width: 100%;
+  padding-top: 8px;
+  border-bottom: 9px solid var(--wood);
+  box-shadow: 0 5px var(--wood-dark);
+  /* Whole pixels, or neighbouring planks don't line up. */
+  & .trophy-art { width: 84%; width: round(down, 84%, 4px); max-width: 132px; margin-inline: auto; transform-origin: 50% 100%; transition: transform 0.3s var(--snap); }
+  .trophy[data-won] & { background: radial-gradient(ellipse 58% 62% at 50% 62%, #57432c, transparent); }
+  .shelf li:last-child &::after {
+    content: '';
+    position: absolute;
+    left: 100%;
+    bottom: -9px;
+    width: 100vw;
+    height: 9px;
+    background: var(--wood);
+    box-shadow: 0 5px var(--wood-dark);
+  }
+  & em {
+    position: absolute;
+    top: 4px;
+    left: 8%;
+    padding: 0 9px;
+    background: var(--red-2);
+    color: var(--paper);
+    font-style: normal;
+    font-size: 0.82rem;
+    font-weight: 800;
+    transform: rotate(-8deg) skewX(var(--slant));
+  }
+}
+.cabinet-note { max-width: 62ch; color: var(--paper-3); }
+
+/* One trophy, up close */
+.trophy-card {
+  width: min(430px, 100vw - 28px);
+  border-color: var(--paper);
+  & .account-x { position: absolute; top: 6px; right: 6px; }
+}
+.trophy-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  --tall: min(290px, 38dvh);
+  height: var(--tall);
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  --focus: var(--yellow);
+  &[data-won]::before {
+    content: '';
+    position: absolute;
+    inset: -60%;
+    background: repeating-conic-gradient(from 0deg, #3d3024 0 12deg, transparent 12deg 24deg);
+    mask: radial-gradient(circle, #000 8%, transparent 52%);
+    animation: rays 40s linear infinite;
+  }
+  & .trophy-art { position: relative; width: calc(var(--tall) - 44px); animation: trophy-in 0.6s 0.08s var(--snap) backwards; }
+}
+@keyframes rays { to { transform: rotate(1turn); } }
+@keyframes trophy-in { from { transform: scale(0.4) rotate(-14deg); opacity: 0; } }
+.trophy-words {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 18px 22px 24px;
+  & h2 { font-size: 2.3rem; font-stretch: 70%; }
+  & .btn { margin: 4px 0 0 5px; }
+}
+.trophy-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-left: 3px;
+  font-weight: 650;
+  & strong { padding: 3px 14px; background: var(--paper-3); font-weight: 800; transform: skewX(var(--slant)); }
+  & strong[data-won] { background: var(--yellow); }
+}
+.trophy-how { font-size: 1.12rem; font-weight: 650; line-height: 1.35; }
+.trophy-cheer { line-height: 1.4; }
+.trophy-sofar {
+  justify-self: stretch;
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+  & .trophy-bar { height: 14px; margin-inline: 3px; background: var(--paper-3); }
+  & .trophy-bar i { background: var(--blue); }
+}
+.trophy-game { display: grid; gap: 8px; justify-items: start; }
+
+/* The newest few, on the Progress page */
+.cabinet {
+  --slab: var(--ink);
+  --slant: -4deg;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 150px));
+  gap: 10px;
+  padding: 26px 40px 24px;
+  color: var(--paper);
+  --focus: var(--yellow);
+  & a { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; text-decoration: none; font-weight: 700; line-height: 1.2; }
+  & a:hover { color: var(--yellow); }
+  & .trophy-art { max-width: 110px; }
+}
+
+@media (max-width: 900px) {
+  .cabinet { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-inline: 12px; padding: 20px 22px; & a:nth-child(n + 4) { display: none; } & a { font-size: 0.92rem; } }
+}
+@media (max-width: 620px) {
+  .shelf ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .trophy > strong { font-size: 0.9rem; padding-inline: 4px; }
+  .trophy > small { font-size: 0.8rem; }
+  .trophy-words h2 { font-size: 2rem; }
+}
+/* A phone on its side */
+@media (max-height: 500px) {
+  .trophy-card { width: min(680px, 100vw - 28px); &[open] { display: grid; grid-template-columns: 220px minmax(0, 1fr); } }
+  .trophy-stage { --tall: 214px; height: 100%; min-height: var(--tall); }
+  .trophy-card .account-x { left: 4px; right: auto; }
+}

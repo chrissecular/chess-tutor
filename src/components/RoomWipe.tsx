@@ -7,6 +7,7 @@ const COLOR: Record<Room, string> = {
   title: '#ffc800',
   report: '#fff8e6',
   progress: '#fff8e6',
+  trophies: '#17120f',
   games: '#fff8e6',
   review: '#17120f',
   openings: '#1f3fff',
@@ -71,8 +72,8 @@ export function useRoomWipe(target: Route) {
     }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return swap()
     let live = true
-    // Near-black on near-black would hide the pattern, so the review room arrives in yellow.
-    const color = target.room === 'review' ? '#ffc800' : COLOR[target.room]
+    // Near-black on near-black would hide the pattern, so the dark rooms arrive in yellow.
+    const color = COLOR[target.room] === '#17120f' ? '#ffc800' : COLOR[target.room]
     sound.wipe()
     void play(color, COVER, true).then(() => {
       if (!live) return
