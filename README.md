@@ -25,7 +25,7 @@ Then open the address it prints.
 | **Today** | Three short rounds a day, picked for you: the worst moment of your last game, five rematches from your costliest habit, and an opening line you've been getting wrong. It's where the app opens once you've signed in |
 | **Report** | Names your costliest habit, then breaks down mistakes by type, game phase, time spent and opening |
 | **Progress** | An update each week on how you played, a log of every week since you started, and whether each kind of mistake is going away |
-| **Games** | Every game you've played. Open one to watch it back with win chance as health bars and a coach explaining each mistake. When you blunder, it stops, takes the move back and asks you to find a better one. Drag a piece at any point to try your own idea |
+| **Games** | Every game you've played. Open one to watch it back with win chance as health bars, a black and white graph of which side was ahead, and a coach explaining each mistake. When you blunder, it stops, takes the move back and asks you to find a better one. Drag a piece at any point to try your own idea |
 | **Openings** | 12 openings, 36 lines, and a reason for every move. Learn a line, play it from memory, then play it out against Stockfish |
 | **Rematch** | Your own mistakes as puzzles, ten at a time, with a hint if you're stuck. Solved ones come back after 1, 3, 7, 21 and 60 days |
 

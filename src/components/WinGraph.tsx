@@ -1,10 +1,18 @@
-import { useId, useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { isBad } from '../lib/explain'
 import type { Analysis, Color } from '../lib/types'
 
-/** Your win chance over the game. Above the middle line you're winning. Click or drag to jump. */
+/** Who's ahead, by the colour of their pieces: "White 72%". */
+export function lead(white: number) {
+  const n = Math.round(white)
+  return n === 50 ? 'Even' : n > 50 ? `White ${n}%` : `Black ${100 - n}%`
+}
+
+/**
+ * Who was winning, all the way through. White's share is white and Black's is black, so whichever
+ * colour fills more of it is ahead. Your colour is at the bottom, as on the board. Click or drag to jump.
+ */
 export function WinGraph({ analysis, me, ply, onSeek }: { analysis: Analysis; me: Color; ply: number; onSeek: (ply: number) => void }) {
-  const id = useId()
   const box = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<number | null>(null)
   const { curve, moves } = analysis
@@ -13,7 +21,7 @@ export function WinGraph({ analysis, me, ply, onSeek }: { analysis: Analysis; me
   const x = (i: number) => (i / last) * 1000
   const y = (i: number) => 200 - mine(i) * 2
   const line = curve.map((_, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(i).toFixed(1)}`).join('')
-  const area = `${line}L1000 100L0 100Z`
+  const area = `${line}L1000 200L0 200Z`
 
   const find = (e: PointerEvent) => {
     const r = box.current!.getBoundingClientRect()
@@ -26,12 +34,13 @@ export function WinGraph({ analysis, me, ply, onSeek }: { analysis: Analysis; me
     <div
       ref={box}
       className="win-graph"
+      data-me={me}
       role="slider"
-      aria-label="Your win chance across the game"
+      aria-label="Who’s winning across the game"
       aria-valuemin={0}
       aria-valuemax={last}
       aria-valuenow={ply}
-      aria-valuetext={`Move ${Math.ceil(ply / 2)}, win chance ${mine(ply).toFixed(0)}%`}
+      aria-valuetext={`Move ${Math.ceil(ply / 2)}, ${lead(curve[ply])}, you’re ${me === 'w' ? 'White' : 'Black'}`}
       tabIndex={0}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -44,17 +53,11 @@ export function WinGraph({ analysis, me, ply, onSeek }: { analysis: Analysis; me
       onPointerLeave={() => setHover(null)}
     >
       <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden>
-        <clipPath id={`${id}a`}>
-          <rect width="1000" height="100" />
-        </clipPath>
-        <clipPath id={`${id}b`}>
-          <rect y="100" width="1000" height="100" />
-        </clipPath>
-        <path d={area} className="ahead" clipPath={`url(#${id}a)`} />
-        <path d={area} className="behind" clipPath={`url(#${id}b)`} />
+        <path d={area} />
         <line x1="0" x2="1000" y1="100" y2="100" />
-        <path d={line} className="curve" />
       </svg>
+      <b className="whose">Them</b>
+      <b className="whose">You</b>
       {moves.map(
         (m) =>
           m.color === me &&
@@ -64,14 +67,14 @@ export function WinGraph({ analysis, me, ply, onSeek }: { analysis: Analysis; me
               key={m.ply}
               className="oops"
               data-cls={m.cls}
-              style={{ left: `${x(m.ply + 1) / 10}%`, top: `${y(m.ply + 1) / 2}%` }}
+              style={{ left: `${x(m.ply + 1) / 10}%`, '--y': `${y(m.ply + 1) / 2}%` } as CSSProperties}
             />
           ),
       )}
       <i className="needle" style={{ left: `${x(ply) / 10}%` }} />
       {hover !== null && (
         <div className="graph-tip" style={{ left: `${Math.min(86, Math.max(14, x(at) / 10))}%` }}>
-          <strong>{mine(at).toFixed(0)}%</strong>
+          <strong>{lead(curve[at])}</strong>
           {move ? `${Math.floor(move.ply / 2) + 1}${move.color === 'w' ? '.' : '...'} ${move.san}` : 'Start'}
         </div>
       )}
