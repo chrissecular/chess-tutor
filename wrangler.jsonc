@@ -4,6 +4,8 @@
   "name": "chess-tutor",
   "compatibility_date": "2026-12-17",
   "observability": { "enabled": true },
+  // Builds the site first, in case Cloudflare's own build step is empty.
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     // Any address that isn't a file opens the app.
