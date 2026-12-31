@@ -1,4 +1,4 @@
-.openings { display: grid; gap: clamp(28px, 4vh, 48px); max-width: 1640px; }
+.openings { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 4vh, 48px); max-width: 1640px; }
 
 .roster { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(24px, 3vw, 48px); }
 .roster h2 { font-size: 1.35rem; margin-bottom: 12px; }
@@ -41,11 +41,15 @@
   align-items: center;
 }
 .mascot { height: min(58vh, 600px); min-width: 0; margin-inline: -40px; }
+/* The title sits beside a board, and one long word can't wrap. Long words run to 0.57em a letter. */
+.profile-words { container-type: inline-size; }
+.profile-words h2 { --title-fits: calc(100cqi / (var(--letters) * 0.57)); }
 .profile-words .fit-in {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   justify-items: start;
-  & h2 { font-size: clamp(3rem, 6vw, 6.2rem); }
+  & h2 { font-size: min(clamp(3rem, 6vw, 6.2rem), var(--title-fits)); }
   & .tagline { font-size: 1.4rem; font-weight: 750; line-height: 1.2; }
   & > p { font-size: 1.1rem; max-width: 46ch; }
 }
