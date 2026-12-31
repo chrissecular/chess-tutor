@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { NoGamesInRange } from '../components/AccountPanel'
 import { Punch } from '../components/ui'
 import { howLabel } from '../lib/chesscom'
 import { timeControlLabel } from '../lib/pgn'
+import { isAllTime } from '../lib/range'
 import type { Analysis, Game, Outcome } from '../lib/types'
 import { href, type Route } from '../router'
 import { FIRST_BATCH, useStore } from '../store'
@@ -19,10 +21,12 @@ const FILTERS: { id: 'all' | Outcome; label: string }[] = [
 ]
 
 export default function Games(_: { route: Route }) {
-  const { profile, games, analyses, startScan, scanning } = useStore(
+  const { profile, games, range, loading, analyses, startScan, scanning } = useStore(
     useShallow((s) => ({
       profile: s.profile,
       games: s.games,
+      range: s.range,
+      loading: s.loading,
       analyses: s.analyses,
       startScan: s.startScan,
       scanning: s.scan.running,
@@ -32,7 +36,14 @@ export default function Games(_: { route: Route }) {
   const [shown, setShown] = useState(PAGE)
   const list = useMemo(() => (filter === 'all' ? games : games.filter((g) => g.outcome === filter)), [games, filter])
   if (!profile) return <SignInFirst />
-  const unchecked = games.length - analyses.size
+  if (!games.length && loading === 'idle' && !isAllTime(range)) {
+    return (
+      <div className="room">
+        <NoGamesInRange />
+      </div>
+    )
+  }
+  const unchecked = games.filter((g) => !analyses.has(g.id)).length
 
   return (
     <div className="room games">

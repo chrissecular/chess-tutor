@@ -4,6 +4,7 @@ import { loadBook } from './lib/book'
 import { ChessComError, fetchArchives, fetchMonth, fetchProfile, type Profile } from './lib/chesscom'
 import * as db from './lib/db'
 import { EnginePool, workerTransport } from './lib/engine'
+import { ALL_TIME, monthInRange, within, type DateRange } from './lib/range'
 import { setSoundEnabled } from './lib/sound'
 import type { Analysis, Game } from './lib/types'
 
@@ -21,7 +22,12 @@ interface Scan {
 
 interface State {
   profile: Profile | null
+  /** Every game in this browser for this player. */
+  library: Game[]
+  /** The ones inside the player's chosen dates. Stats, lists and checks use these. */
   games: Game[]
+  range: DateRange
+  accountOpen: boolean
   analyses: ReadonlyMap<string, Analysis>
   loading: 'idle' | 'profile' | 'games'
   /** Months fetched / months that exist, while games stream in. */
@@ -32,6 +38,8 @@ interface State {
 
   signIn(username: string): Promise<boolean>
   signOut(): void
+  /** Remembered per player, in this browser. */
+  setRange(range: DateRange): void
   /** Checks up to `count` unchecked games, newest first. */
   startScan(count: number): Promise<void>
   stopScan(): void
@@ -42,6 +50,7 @@ interface State {
 
 const PROFILE_KEY = 'chess-tutor:profile'
 const SOUND_KEY = 'chess-tutor:sound'
+const rangeKey = (user: string) => `chess-tutor:range:${user}`
 
 const read = <T>(key: string, fallback: T): T => {
   try {
@@ -57,8 +66,10 @@ const enginePool = () => (pool ??= new EnginePool(cores(), workerTransport))
 
 let session = new AbortController()
 let scanning: AbortController | undefined
+let scanDone: Promise<void> = Promise.resolve()
 
 const newestFirst = (games: Game[]) => games.toSorted((a, b) => b.end - a.end)
+const rangeFor = (user: string) => ({ ...ALL_TIME, ...read<Partial<DateRange>>(rangeKey(user), ALL_TIME) })
 
 export const useStore = create<State>()((set, get) => {
   const addAnalysis = async (analysis: Analysis) => {
@@ -67,9 +78,11 @@ export const useStore = create<State>()((set, get) => {
     set({ analyses: new Map(get().analyses).set(analysis.id, analysis) })
   }
 
-  /** Newest months first, one request at a time, as chess.com asks. */
+  const setLibrary = (library: Game[]) => set({ library, games: within(library, get().range) })
+
+  /** Newest months first, one request at a time, as chess.com asks. Months outside your dates are left alone. */
   const loadGames = async (user: string, signal: AbortSignal) => {
-    const urls = await fetchArchives(user, signal)
+    const urls = (await fetchArchives(user, signal)).filter((url) => monthInRange(url, get().range))
     set({ months: { done: 0, total: urls.length } })
     const thisMonth = new Date().toISOString().slice(0, 7).replace('-', '/')
     for (const [i, url] of urls.entries()) {
@@ -77,9 +90,9 @@ export const useStore = create<State>()((set, get) => {
         const month = await fetchMonth(url, user, signal)
         signal.throwIfAborted()
         await db.saveMonth(user, url, month, !url.endsWith(thisMonth)).catch(() => {})
-        const known = new Map(get().games.map((g) => [g.id, g]))
+        const known = new Map(get().library.map((g) => [g.id, g]))
         for (const g of month) known.set(g.id, g)
-        set({ games: newestFirst([...known.values()]) })
+        setLibrary(newestFirst([...known.values()]))
       }
       signal.throwIfAborted()
       set({ months: { done: i + 1, total: urls.length } })
@@ -89,14 +102,68 @@ export const useStore = create<State>()((set, get) => {
     autoScan()
   }
 
+  const refresh = (user: string, signal: AbortSignal) => {
+    set({ loading: 'games', months: { done: 0, total: 0 } })
+    loadGames(user, signal).then(
+      () => set({ loading: 'idle' }),
+      (error) => {
+        if (signal.aborted) return
+        set({ loading: 'idle', error: message(error) })
+        autoScan()
+      },
+    )
+  }
+
+  /** How many more to check before your first batch is done. */
+  const missing = () => {
+    const { games, analyses } = get()
+    return FIRST_BATCH - games.filter((g) => analyses.has(g.id)).length
+  }
   const autoScan = () => {
-    const { scan, analyses, startScan } = get()
-    if (!scan.running && analyses.size < FIRST_BATCH) void startScan(FIRST_BATCH - analyses.size)
+    const count = missing()
+    if (!get().scan.running && count > 0) void get().startScan(count)
+  }
+
+  const scanGames = async (count: number) => {
+    const abort = (scanning = new AbortController())
+    set({ scan: { running: true, done: 0, total: 0, current: 0 } })
+    const failed = new Set<string>()
+    try {
+      const book = await loadBook()
+      for (let done = 0; done < count; done++) {
+        const { games, analyses } = get()
+        const waiting = games.filter((g) => !analyses.has(g.id) && !failed.has(g.id))
+        const game = waiting[0]
+        if (!game) break
+        const total = Math.min(count, done + waiting.length)
+        set({ scan: { running: true, done, total, current: 0 } })
+        try {
+          const analysis = await analyseGame(game, enginePool(), book, {
+            signal: abort.signal,
+            onProgress: (current) => {
+              if (!abort.signal.aborted) set({ scan: { running: true, done, total, current } })
+            },
+          })
+          await addAnalysis(analysis)
+        } catch (error) {
+          if (abort.signal.aborted) throw error
+          // One unreadable game shouldn't end the run.
+          failed.add(game.id)
+        }
+      }
+    } catch (error) {
+      if (!abort.signal.aborted) set({ error: message(error) })
+    } finally {
+      if (scanning === abort) set({ scan: { running: false, done: 0, total: 0, current: 0 } })
+    }
   }
 
   return {
     profile: read<Profile | null>(PROFILE_KEY, null),
+    library: [],
     games: [],
+    range: ALL_TIME,
+    accountOpen: false,
     analyses: new Map(),
     loading: 'idle',
     months: { done: 0, total: 0 },
@@ -122,27 +189,15 @@ export const useStore = create<State>()((set, get) => {
           profile = known
         }
         const user = profile.username.toLowerCase()
-        const [games, analyses] = await Promise.all([
+        const [library, analyses] = await Promise.all([
           db.loadGames(user).catch(() => []),
           db.loadAnalyses(user).catch(() => []),
         ])
         signal.throwIfAborted()
         localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
-        set({
-          profile,
-          games: newestFirst(games),
-          analyses: new Map(analyses.map((a) => [a.id, a])),
-          loading: 'games',
-          months: { done: 0, total: 0 },
-        })
-        loadGames(user, signal).then(
-          () => set({ loading: 'idle' }),
-          (error) => {
-            if (signal.aborted) return
-            set({ loading: 'idle', error: message(error) })
-            autoScan()
-          },
-        )
+        set({ profile, range: rangeFor(user), analyses: new Map(analyses.map((a) => [a.id, a])) })
+        setLibrary(newestFirst(library))
+        refresh(user, signal)
         return true
       } catch (error) {
         if (!signal.aborted) set({ loading: 'idle', error: message(error) })
@@ -154,42 +209,33 @@ export const useStore = create<State>()((set, get) => {
       session.abort()
       scanning?.abort()
       localStorage.removeItem(PROFILE_KEY)
-      set({ profile: null, games: [], analyses: new Map(), loading: 'idle', error: null })
+      set({ profile: null, library: [], games: [], range: ALL_TIME, accountOpen: false, analyses: new Map(), loading: 'idle', error: null })
     },
 
-    async startScan(count) {
-      if (get().scan.running) return
-      const abort = (scanning = new AbortController())
-      set({ scan: { running: true, done: 0, total: 0, current: 0 } })
-      const failed = new Set<string>()
-      try {
-        const book = await loadBook()
-        for (let done = 0; done < count; done++) {
-          const { games, analyses } = get()
-          const waiting = games.filter((g) => !analyses.has(g.id) && !failed.has(g.id))
-          const game = waiting[0]
-          if (!game) break
-          const total = Math.min(count, done + waiting.length)
-          set({ scan: { running: true, done, total, current: 0 } })
-          try {
-            const analysis = await analyseGame(game, enginePool(), book, {
-              signal: abort.signal,
-              onProgress: (current) => {
-                if (!abort.signal.aborted) set({ scan: { running: true, done, total, current } })
-              },
-            })
-            await addAnalysis(analysis)
-          } catch (error) {
-            if (abort.signal.aborted) throw error
-            // One unreadable game shouldn't end the run.
-            failed.add(game.id)
-          }
-        }
-      } catch (error) {
-        if (!abort.signal.aborted) set({ error: message(error) })
-      } finally {
-        if (scanning === abort) set({ scan: { running: false, done: 0, total: 0, current: 0 } })
-      }
+    setRange(range) {
+      const { profile, range: old, loading, scan, library } = get()
+      if (!profile || (range.from === old.from && range.to === old.to)) return
+      const user = profile.username.toLowerCase()
+      localStorage.setItem(rangeKey(user), JSON.stringify(range))
+      set({ range, games: within(library, range) })
+      // Still signing in: that will pick up the new dates by itself.
+      if (loading === 'profile') return
+      session.abort()
+      session = new AbortController()
+      const { signal } = session
+      refresh(user, signal)
+      // Drop the game being checked, which may no longer count, and carry on with ones that do.
+      const left = scan.running ? scan.total - scan.done : 0
+      scanning?.abort()
+      void scanDone.then(() => {
+        const count = Math.max(left, missing())
+        if (!signal.aborted && count > 0) void get().startScan(count)
+      })
+    },
+
+    startScan(count) {
+      if (!get().scan.running) scanDone = scanGames(count)
+      return scanDone
     },
 
     stopScan: () => scanning?.abort(),
@@ -197,7 +243,7 @@ export const useStore = create<State>()((set, get) => {
     async analyseNow(id, onProgress, signal) {
       const ready = get().analyses.get(id)
       if (ready) return ready
-      const game = get().games.find((g) => g.id === id)
+      const game = get().library.find((g) => g.id === id)
       if (!game) throw new Error('That game is not loaded.')
       const resume = get().scan.running ? get().scan.total - get().scan.done : 0
       scanning?.abort()

@@ -28,6 +28,8 @@ On a phone, every room fits one screen: the Report turns into pages you swipe, a
 
 Your 20 newest games are checked automatically. The Report and Games rooms have a button to check more.
 
+To count only some of your games, click your name in the top bar and set the dates. Everything then works from those games, and older months aren't downloaded. The dates are saved in your browser, separately for each username.
+
 ## How it decides what went wrong
 
 1. Every position gets a quick Stockfish search. Anything that looks like a mistake is searched again, deeper.

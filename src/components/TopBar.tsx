@@ -1,4 +1,5 @@
-import { go, href, type Room } from '../router'
+import { rangeLabel } from '../lib/range'
+import { href, type Room } from '../router'
 import { useStore } from '../store'
 import './topbar.css'
 
@@ -17,7 +18,7 @@ const BACK: Partial<Record<Room, { label: string; to: string }>> = {
 }
 
 export function TopBar({ room }: { room: Room }) {
-  const { profile, soundOn, toggleSound, signOut } = useStore()
+  const { profile, range, soundOn, toggleSound } = useStore()
   if (room === 'title') return null
   return (
     <header className="topbar">
@@ -66,15 +67,13 @@ export function TopBar({ room }: { room: Room }) {
           <button
             type="button"
             className="who"
-            onClick={() => {
-              signOut()
-              go(href.title)
-            }}
-            title="Switch player"
+            aria-haspopup="dialog"
+            onClick={() => useStore.setState({ accountOpen: true })}
+            title="Choose your dates, or switch player"
           >
             {profile.avatar && <img src={profile.avatar} alt="" width="34" height="34" />}
             <span>{profile.username}</span>
-            <small>Switch player</small>
+            <small>{rangeLabel(range)}</small>
           </button>
         )}
       </div>

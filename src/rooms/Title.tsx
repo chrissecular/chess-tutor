@@ -15,7 +15,7 @@ export default function Title(_: { route: Route }) {
     e.preventDefault()
     if (busy) return
     if (!name.trim()) return document.getElementById('username')?.focus()
-    const same = profile?.username.toLowerCase() === name.trim().toLowerCase() && useStore.getState().games.length
+    const same = profile?.username.toLowerCase() === name.trim().toLowerCase() && useStore.getState().library.length
     if (same || (await signIn(name))) {
       setDive(true)
       setTimeout(() => go(href.report), 420)

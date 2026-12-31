@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { NoGamesInRange } from '../components/AccountPanel'
 import { Board, type Arrow, type BoardHandle, type BoardMove, type Tone } from '../components/board/Board'
 import { Choice, Fit, Notice, Slam, useSlam } from '../components/ui'
 import { Chess } from 'chess.js'
 import { LEAKS } from '../lib/explain'
 import { judge, lesson } from '../lib/judge'
+import { isAllTime } from '../lib/range'
 import { sound } from '../lib/sound'
 import { parseUci } from '../lib/tactics'
 import type { Analysis, Game, LeakId, MoveReview } from '../lib/types'
@@ -38,8 +40,15 @@ function findSpots(games: Game[], analyses: ReadonlyMap<string, Analysis>): Spot
 }
 
 export default function Rematch({ route }: { route: Route }) {
-  const { profile, games, analyses, scanning } = useStore(
-    useShallow((s) => ({ profile: s.profile, games: s.games, analyses: s.analyses, scanning: s.scan.running })),
+  const { profile, games, range, loading, analyses, scanning } = useStore(
+    useShallow((s) => ({
+      profile: s.profile,
+      games: s.games,
+      range: s.range,
+      loading: s.loading,
+      analyses: s.analyses,
+      scanning: s.scan.running,
+    })),
   )
   const rematches = useTraining((s) => s.rematches)
   const leak = route.id && route.id in LEAKS ? (route.id as LeakId) : null
@@ -60,6 +69,13 @@ export default function Rematch({ route }: { route: Route }) {
     .toSorted((a, b) => b.move.drop - a.move.drop)
 
   if (!profile) return <SignInFirst />
+  if (!games.length && loading === 'idle' && !isAllTime(range)) {
+    return (
+      <div className="room">
+        <NoGamesInRange />
+      </div>
+    )
+  }
   if (!spots.length) {
     return (
       <div className="room">
@@ -89,7 +105,7 @@ export default function Rematch({ route }: { route: Route }) {
         options={[{ value: 'all', label: 'Everything' }, ...leaks.map(([id, n]) => ({ value: id, label: `${LEAKS[id].title} (${n})` }))]}
         onChange={(id) => go(href.rematch(id === 'all' ? undefined : id))}
       />
-      <Deck key={`${leak ?? 'all'}${deal}`} queue={queue} onDeal={() => setDeal(deal + 1)} />
+      <Deck key={`${leak ?? 'all'}${deal}${range.from}${range.to}`} queue={queue} onDeal={() => setDeal(deal + 1)} />
     </div>
   )
 }

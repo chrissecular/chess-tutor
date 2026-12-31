@@ -2,12 +2,14 @@ import { Chess } from 'chess.js'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Board, type Arrow, type Tone } from '../components/board/Board'
+import { NoGamesInRange } from '../components/AccountPanel'
 import { RateBars, RatingChart } from '../components/charts'
 import { Count, Notice, Pager, Punch } from '../components/ui'
 import { lessonFor } from '../data/openings'
 import { howLabel } from '../lib/chesscom'
 import { CLASS_MARK, explain, LEAKS } from '../lib/explain'
 import { buildInsights, clockVerdict, score, type Insights, type Leak, type MomentRef, type OpeningRow } from '../lib/insights'
+import { isAllTime } from '../lib/range'
 import { parseUci } from '../lib/tactics'
 import type { Game } from '../lib/types'
 import { href, type Route } from '../router'
@@ -15,10 +17,11 @@ import { FIRST_BATCH, useStore } from '../store'
 import './report.css'
 
 export default function Report(_: { route: Route }) {
-  const { profile, games, analyses, loading, startScan, scanning } = useStore(
+  const { profile, games, range, analyses, loading, startScan, scanning } = useStore(
     useShallow((s) => ({
       profile: s.profile,
       games: s.games,
+      range: s.range,
       analyses: s.analyses,
       loading: s.loading,
       startScan: s.startScan,
@@ -31,7 +34,9 @@ export default function Report(_: { route: Route }) {
   if (!games.length) {
     return (
       <div className="room">
-        {loading === 'idle' ? (
+        {loading === 'idle' && !isAllTime(range) ? (
+          <NoGamesInRange />
+        ) : loading === 'idle' ? (
           <Notice title="No games yet" action={<a className="btn" href={href.openings}>Learn an opening</a>}>
             {profile.username} has no standard games on chess.com that we can read. Play a few, then come back.
           </Notice>
@@ -42,7 +47,7 @@ export default function Report(_: { route: Route }) {
     )
   }
 
-  const unchecked = games.length - analyses.size
+  const unchecked = games.length - insights.checked
   const top = insights.leaks[0]
   const pages = [
     { name: 'Your biggest leak', content: top ? <Verdict leak={top} insights={insights} games={games} /> : <Checking insights={insights} /> },
@@ -117,7 +122,7 @@ function Verdict({ leak, insights, games }: { leak: Leak; insights: Insights; ga
           {info.headline}
         </Punch>
         <p className="lede">
-          {info.title} showed up in <strong>{inGames} of your last {insights.checked}</strong> checked games and cost about{' '}
+          {info.title} showed up in <strong>{inGames} of {insights.checked}</strong> checked games and cost about{' '}
           <strong>{leak.costPerGame.toFixed(0)} points</strong> of win chance each time you sat down.
         </p>
         <p className="fix slab">{info.fix}</p>

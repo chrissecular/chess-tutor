@@ -20,7 +20,7 @@ import './review.css'
 
 export default function Review({ route }: { route: Route }) {
   const { games, analyses, profile, loading } = useStore(
-    useShallow((s) => ({ games: s.games, analyses: s.analyses, profile: s.profile, loading: s.loading })),
+    useShallow((s) => ({ games: s.library, analyses: s.analyses, profile: s.profile, loading: s.loading })),
   )
   const game = games.find((g) => g.id === route.id)
   const analysis = route.id ? analyses.get(route.id) : undefined

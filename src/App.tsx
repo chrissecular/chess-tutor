@@ -1,5 +1,6 @@
 import { MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
+import { AccountPanel } from './components/AccountPanel'
 import { PieceDefs } from './components/board/Piece'
 import { useRoomWipe } from './components/RoomWipe'
 import { TopBar, WorkStrip } from './components/TopBar'
@@ -38,6 +39,7 @@ export function App() {
           <Screen route={shown} />
         </Suspense>
       </main>
+      <AccountPanel />
       {wipe}
     </MotionConfig>
   )
