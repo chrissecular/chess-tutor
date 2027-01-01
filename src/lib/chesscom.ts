@@ -81,10 +81,31 @@ export async function fetchProfile(username: string, signal?: AbortSignal): Prom
   return { username: display, avatar: raw.avatar, name: raw.name, joined: raw.joined }
 }
 
+const HOUR = 3_600_000
+/**
+ * The month chess.com is filing games under, as "2027/01". It turns over at midnight Pacific time, which
+ * is 08:00 UTC, or 07:00 in summer. An hour early does no harm: the new month is just empty.
+ */
+const monthAt = (now: number) => new Date(now - 7 * HOUR).toISOString().slice(0, 7).replace('-', '/')
+
 /** Monthly archive URLs, newest first. */
-export async function fetchArchives(username: string, signal?: AbortSignal): Promise<string[]> {
-  const { archives } = await get<{ archives: string[] }>(`${API}/player/${slug(username)}/games/archives`, signal)
-  return archives.toReversed()
+export async function fetchArchives(username: string, signal?: AbortSignal, now = Date.now()): Promise<string[]> {
+  const games = `${API}/player/${slug(username)}/games`
+  const { archives } = await get<{ archives: string[] }>(`${games}/archives`, signal)
+  // The list can be hours old, so a month that has just begun may be missing from it.
+  const current = monthAt(now)
+  return (archives.some((url) => url.endsWith(current)) ? archives : [...archives, `${games}/${current}`]).toReversed()
+}
+
+/** Months marked finished without a date were marked by an older version, too eagerly. Count them as fetched then. */
+const UNDATED = Date.UTC(2027, 0, 2)
+/**
+ * Whether a month fetched at this moment was over, and can never gain another game. That's from the 3rd
+ * of the next month: a day or two after it ends, so chess.com has caught up.
+ */
+export function monthIsFinal(url: string, fetchedAt = UNDATED): boolean {
+  const [y, m] = url.split('/').slice(-2).map(Number)
+  return fetchedAt >= Date.UTC(y, m, 3)
 }
 
 export async function fetchMonth(url: string, username: string, signal?: AbortSignal): Promise<Game[]> {

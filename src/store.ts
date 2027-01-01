@@ -115,12 +115,12 @@ export const useStore = create<State>()((set, get) => {
     const wanted = [get().range, logRange(get().progress!.started)]
     const urls = (await fetchArchives(user, signal)).filter((url) => wanted.some((range) => monthInRange(url, range)))
     set({ months: { done: 0, total: urls.length } })
-    const thisMonth = new Date().toISOString().slice(0, 7).replace('-', '/')
     for (const [i, url] of urls.entries()) {
       if (!(await db.monthIsSaved(user, url).catch(() => false))) {
+        const at = Date.now()
         const month = await fetchMonth(url, user, signal)
         signal.throwIfAborted()
-        await db.saveMonth(user, url, month, !url.endsWith(thisMonth)).catch(() => {})
+        await db.saveMonth(user, url, month, at).catch(() => {})
         const known = new Map(get().library.map((g) => [g.id, g]))
         for (const g of month) known.set(g.id, g)
         setLibrary(newestFirst([...known.values()]))
