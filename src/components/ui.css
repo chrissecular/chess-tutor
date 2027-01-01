@@ -52,6 +52,7 @@
   & span { font: 800 0.26em/1.1 var(--text); max-width: 11ch; }
 }
 .slam[data-tone='mistake'] { --c: var(--mistake); color: var(--ink); }
+.slam[data-tone='miss'] { --c: var(--miss); color: var(--ink); }
 .slam[data-tone='good'] { --c: var(--good); color: var(--ink); }
 .slam[data-tone='yellow'] { --c: var(--yellow); color: var(--ink); }
 

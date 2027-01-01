@@ -52,7 +52,7 @@ export function threats(fen: string, by: Color): Threat[] {
 /** Facing a piece with one of its own kind offers a trade. It isn't a threat. */
 const swaps = (move: Move, t: Threat) => move.piece === t.piece
 
-const fresh = (now: Threat[], before: Threat[]) => now.filter((t) => !before.some((b) => same(b, t) && b.material >= t.material))
+export const fresh = (now: Threat[], before: Threat[]) => now.filter((t) => !before.some((b) => same(b, t) && b.material >= t.material))
 
 export type Reason =
   /** The reply creates threats the better move would have stopped. */

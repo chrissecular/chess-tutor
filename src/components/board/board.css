@@ -56,6 +56,10 @@
 
 .board { --last: var(--yellow); }
 .board[data-tone='good'] { --last: var(--good); }
+.board[data-tone='brilliant'] { --last: var(--brilliant); }
+.board[data-tone='great'] { --last: var(--great); }
+.board[data-tone='tricky'] { --last: var(--tricky); }
+.board[data-tone='miss'] { --last: var(--miss); }
 .board[data-tone='inaccuracy'] { --last: var(--inaccuracy); }
 .board[data-tone='mistake'] { --last: var(--mistake); }
 .board[data-tone='blunder'] { --last: var(--blunder); }
@@ -105,6 +109,10 @@
   pointer-events: none;
 }
 .stamp[data-tone='mistake'] { background: var(--mistake); color: var(--ink); }
+.stamp[data-tone='brilliant'] { background: var(--brilliant); color: var(--ink); }
+.stamp[data-tone='great'] { background: var(--great); color: var(--ink); }
+.stamp[data-tone='tricky'] { background: var(--tricky); color: var(--ink); }
+.stamp[data-tone='miss'] { background: var(--miss); color: var(--ink); }
 .stamp[data-tone='inaccuracy'] { background: var(--inaccuracy); color: var(--ink); }
 .stamp[data-tone='good'] { background: var(--good); color: var(--ink); }
 

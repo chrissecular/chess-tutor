@@ -189,7 +189,7 @@ export interface SlamMessage {
   id: number
   text: string
   sub?: string
-  tone: 'blunder' | 'mistake' | 'good' | 'yellow'
+  tone: 'blunder' | 'mistake' | 'miss' | 'good' | 'yellow'
 }
 
 /** The full-width hit: a slanted band crosses the stage and the word lands on it. */

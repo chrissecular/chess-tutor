@@ -21,6 +21,13 @@
   --blunder: #ff3b2f;
   --mistake: #ff8a1f;
   --inaccuracy: #ffc800;
+  /* The rest of what the stats call a move */
+  --brilliant: #1fd1c4;
+  --great: #6ea8ff;
+  --tricky: #b898ff;
+  --excellent: #63c97c;
+  --fine: #a6cc8a;
+  --miss: #ff8fa6;
 
   --display: 'Anybody Variable', 'Arial Black', sans-serif;
   --text: 'Archivo Variable', system-ui, sans-serif;
