@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { NoGamesInRange } from '../components/AccountPanel'
 import { Punch } from '../components/ui'
 import { howLabel } from '../lib/chesscom'
+import { slipOf } from '../lib/grade'
 import { timeControlLabel } from '../lib/pgn'
 import { isAllTime } from '../lib/range'
 import type { Analysis, Game, Outcome } from '../lib/types'
@@ -111,9 +112,12 @@ const RESULT = { win: 'Won', loss: 'Lost', draw: 'Drew' }
 
 function GameRow({ game, analysis }: { game: Game; analysis?: Analysis }) {
   const rival = game.me === 'w' ? game.black : game.white
-  const mine = analysis?.moves.filter((m) => m.color === game.me)
-  const blunders = mine?.filter((m) => m.cls === 'blunder').length ?? 0
-  const mistakes = mine?.filter((m) => m.cls === 'mistake').length ?? 0
+  const slips = analysis?.moves.flatMap((m, i, all) => (m.color === game.me && slipOf(m, all[i - 1])) || []) ?? []
+  const some = (slip: string, many: string) => {
+    const n = slips.filter((s) => s === slip).length
+    return n ? [`${n} ${n > 1 ? many : slip}`] : []
+  }
+  const told = [...some('blunder', 'blunders'), ...some('mistake', 'mistakes'), ...some('miss', 'misses')]
   return (
     <li>
       <a href={href.game(game.id)} data-result={game.outcome}>
@@ -138,13 +142,7 @@ function GameRow({ game, analysis }: { game: Game; analysis?: Analysis }) {
           {analysis ? (
             <>
               <strong>{analysis.accuracy[game.me].toFixed(0)}%</strong>
-              <span>
-                {blunders || mistakes
-                  ? [blunders && `${blunders} blunder${blunders > 1 ? 's' : ''}`, mistakes && `${mistakes} mistake${mistakes > 1 ? 's' : ''}`]
-                      .filter(Boolean)
-                      .join(', ')
-                  : 'No big mistakes'}
-              </span>
+              <span>{told.join(', ') || 'No big mistakes'}</span>
             </>
           ) : (
             <span>Not checked yet</span>

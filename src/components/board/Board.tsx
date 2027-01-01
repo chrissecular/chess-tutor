@@ -19,7 +19,7 @@ import { Fx, type FxHandle } from './Fx'
 import { Piece } from './Piece'
 import { follow, placement, type Step, type Tracked } from './track'
 
-export type Tone = 'plain' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
+export type Tone = 'plain' | 'good' | 'brilliant' | 'great' | 'tricky' | 'inaccuracy' | 'mistake' | 'miss' | 'blunder'
 export interface Arrow extends Step {
   kind: 'best' | 'danger' | 'hint'
 }

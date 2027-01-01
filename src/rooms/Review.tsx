@@ -4,14 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Board, type Arrow, type BoardHandle, type BoardMove, type Tone } from '../components/board/Board'
 import { Piece } from '../components/board/Piece'
+import { RESULT, Tape } from '../components/Tape'
 import { Fit, HealthBars, Notice, Slam, useSlam } from '../components/ui'
 import { WinGraph } from '../components/WinGraph'
 import { howLabel } from '../lib/chesscom'
-import { CLASS_LABEL, CLASS_MARK, explain, isBad } from '../lib/explain'
+import { explain, isBad } from '../lib/explain'
+import { GRADE, gradesOf, type Grade } from '../lib/grade'
 import { timeControlLabel } from '../lib/pgn'
 import { sound } from '../lib/sound'
 import { parseUci, toSan } from '../lib/tactics'
-import type { Analysis, Game, MoveClass, MoveReview } from '../lib/types'
+import type { Analysis, Game, MoveReview } from '../lib/types'
 import { winChance } from '../lib/winChance'
 import { lastHold } from '../lib/won'
 import { href, replace, type Route } from '../router'
@@ -26,6 +28,15 @@ export default function Review({ route }: { route: Route }) {
   const game = games.find((g) => g.id === route.id)
   const analysis = route.id ? analyses.get(route.id) : undefined
   const [splash, setSplash] = useState(true)
+
+  // Games checked before they had stats, or by the background check, still need their best moves looked at.
+  const ungraded = !!analysis && !analysis.others
+  useEffect(() => {
+    if (!ungraded) return
+    const abort = new AbortController()
+    useStore.getState().gradeNow(route.id!, abort.signal).catch(() => {})
+    return () => abort.abort()
+  }, [ungraded, route.id])
 
   if (!game) {
     return (
@@ -43,7 +54,7 @@ export default function Review({ route }: { route: Route }) {
       <AnimatePresence>
         {(splash || !analysis) && <Versus key="vs" game={game} ready={!!analysis} onDone={() => setSplash(false)} />}
       </AnimatePresence>
-      {analysis && <Fight key={game.id} game={game} analysis={analysis} start={route.sub ? +route.sub : 0} today={route.today} />}
+      {analysis && <Fight key={game.id} game={game} analysis={analysis} start={route.sub ? +route.sub : null} today={route.today} />}
     </>
   )
 }
@@ -133,10 +144,13 @@ interface Detour {
   bestSan?: string
 }
 
-function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysis; start: number; today?: boolean }) {
+function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysis; start: number | null; today?: boolean }) {
   const { moves, curve } = analysis
+  const grades = gradesOf(analysis)
+  /** The stats open first, unless you came for one particular move. */
+  const [stats, setStats] = useState(start === null)
   const last = moves.length
-  const [ply, setPly] = useState(Math.min(Math.max(0, Number.isFinite(start) ? start : 0), last))
+  const [ply, setPly] = useState(Math.min(Math.max(0, start || 0), last))
   const [playing, setPlaying] = useState(false)
   const [detour, setDetour] = useState<Detour | null>(null)
   const board = useRef<BoardHandle>(null)
@@ -159,6 +173,7 @@ function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysi
       const to = Math.min(last, Math.max(0, next))
       setDetour(null)
       stopAsking()
+      setStats(false)
       setPly(to)
       replace(today ? href.round(href.game(game.id, to)) : href.game(game.id, to))
       const arrived = moves[to - 1]
@@ -170,14 +185,15 @@ function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysi
         if (game.outcome === 'win') sound.win()
         else sound.blunder()
       } else if (arrived.cls === 'blunder' || arrived.cls === 'mistake') {
-        const text = arrived.cls === 'blunder' ? 'Blunder' : 'Mistake'
+        const grade = grades[to - 1]
+        const text = GRADE[grade].label
         const sub = `${mineToo ? 'You lose' : `${rival.name} loses`} ${arrived.drop.toFixed(0)} points`
-        hit({ text, sub, tone: mineToo ? arrived.cls : 'yellow' })
+        hit({ text, sub, tone: !mineToo ? 'yellow' : grade === 'miss' ? 'miss' : arrived.cls })
         board.current?.shake(arrived.cls === 'blunder' ? 1.2 : 0.7)
         if (mineToo) sound.blunder()
       }
     },
-    [fens, game, hit, last, moves, rival.name, stopAsking, today],
+    [fens, game, grades, hit, last, moves, rival.name, stopAsking, today],
   )
 
   /** Moving forward through the game. Your own blunders stop it, and you get to find the better move. */
@@ -193,7 +209,14 @@ function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysi
   const watch = () => {
     if (ply >= last) seek(0, false)
     else if (workout.state) forward(ply + 1)
+    setStats(false)
     setPlaying(true)
+  }
+  const openStats = () => {
+    setPlaying(false)
+    seek(0, false)
+    setStats(true)
+    if (!today) replace(href.game(game.id))
   }
 
   const myMistakes = useMemo(
@@ -251,6 +274,7 @@ function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysi
 
   const tryMove = async (m: BoardMove) => {
     setPlaying(false)
+    setStats(false)
     const chess = new Chess(fen)
     chess.move(m)
     const next: Shot = { fen: chess.fen(), last: m }
@@ -265,7 +289,8 @@ function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysi
   }
 
   const bad = !!move && isBad(move.cls)
-  const tone: Tone = view ? view.tone : detour || !move ? 'plain' : bad ? (move.cls as Tone) : move.cls === 'best' ? 'good' : 'plain'
+  const grade = move && grades[move.ply]
+  const tone: Tone = view ? view.tone : detour || !grade ? 'plain' : TONE[grade]
   const arrows: Arrow[] = view
     ? view.arrows
     : workout.state
@@ -302,7 +327,7 @@ function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysi
             orientation={game.me}
             lastMove={lastMove}
             tone={tone}
-            stamp={!detour && !view && move ? CLASS_MARK[move.cls] || undefined : undefined}
+            stamp={!detour && !view && grade ? GRADE[grade].mark || undefined : undefined}
             arrows={arrows}
             play={workout.state ? (view?.play ?? null) : (fen.split(' ')[1] as 'w' | 'b')}
             onMove={(m) => void (view ? workout.tryMove(m) : tryMove(m))}
@@ -328,19 +353,37 @@ function Fight({ game, analysis, start, today }: { game: Game; analysis: Analysi
           ) : (
             <IconButton label="To the end" onClick={() => (setPlaying(false), seek(last))} d="M18 5v14M5 5l10 7-10 7z" />
           )}
+          {!stats && (
+            <button type="button" className="btn small ghost stats-btn" onClick={openStats}>
+              Stats
+            </button>
+          )}
         </div>
       </div>
 
       <div className="review-side">
-        {workout.state ? (
-          <WorkoutCard workout={workout} onContinue={watch} onStay={stopAsking} atEnd={ply >= last} />
-        ) : detour ? (
-          <DetourCard detour={detour} before={mine(ply)} onBack={() => setDetour(null)} />
+        {stats ? (
+          <Tape
+            game={game}
+            analysis={analysis}
+            mistakes={myMistakes.length}
+            onSeek={(p) => seek(p)}
+            onWatch={watch}
+            onFix={nextMistake ? () => forward(nextMistake) : undefined}
+          />
         ) : (
-          <Coach key={ply} game={game} analysis={analysis} move={move} mistakes={myMistakes.length} ended={new Chess(fens[ply]).isGameOver()} onShow={showLine} />
+          <>
+            {workout.state ? (
+              <WorkoutCard workout={workout} label={move ? GRADE[grades[move.ply]].name : ''} onContinue={watch} onStay={stopAsking} atEnd={ply >= last} />
+            ) : detour ? (
+              <DetourCard detour={detour} before={mine(ply)} onBack={() => setDetour(null)} />
+            ) : (
+              <Coach key={ply} game={game} analysis={analysis} move={move} grade={grade} mistakes={myMistakes.length} ended={new Chess(fens[ply]).isGameOver()} onShow={showLine} />
+            )}
+            <WinGraph analysis={analysis} me={game.me} ply={ply} onSeek={(p) => (setPlaying(false), seek(p, false))} />
+            <MoveList moves={moves} grades={grades} ply={ply} onSeek={(p) => (setPlaying(false), seek(p))} />
+          </>
         )}
-        <WinGraph analysis={analysis} me={game.me} ply={ply} onSeek={(p) => (setPlaying(false), seek(p, false))} />
-        <MoveList moves={moves} ply={ply} onSeek={(p) => (setPlaying(false), seek(p))} />
       </div>
     </div>
   )
@@ -356,12 +399,27 @@ function IconButton({ label, d, onClick }: { label: string; d: string; onClick: 
   )
 }
 
-const RESULT = { win: 'You won', loss: 'You lost', draw: 'You drew' }
+/** How the board marks a move. The quieter grades leave it alone. */
+const TONE: Record<Grade, Tone> = {
+  brilliant: 'brilliant',
+  great: 'great',
+  tricky: 'tricky',
+  best: 'good',
+  excellent: 'plain',
+  good: 'plain',
+  book: 'plain',
+  forced: 'plain',
+  inaccuracy: 'inaccuracy',
+  mistake: 'mistake',
+  miss: 'miss',
+  blunder: 'blunder',
+}
 
 function Coach({
   game,
   analysis,
   move,
+  grade,
   mistakes,
   ended,
   onShow,
@@ -369,6 +427,7 @@ function Coach({
   game: Game
   analysis: Analysis
   move: MoveReview | null
+  grade: Grade | null
   mistakes: number
   /** Mate or a draw on the board, so there's nothing left to play. */
   ended: boolean
@@ -376,7 +435,7 @@ function Coach({
 }) {
   const [tip, setTip] = useState(false)
   const rival = game.me === 'w' ? game.black : game.white
-  if (!move) {
+  if (!move || !grade) {
     const blunders = analysis.moves.filter((m) => m.color === game.me && m.cls === 'blunder').length
     const acc = analysis.accuracy
     const hold = game.outcome === 'win' ? null : lastHold(game, analysis)
@@ -429,27 +488,20 @@ function Coach({
   const rushed = mine && story && move.spent !== null && move.spent < 3 && (move.clock ?? 0) > 60
   return (
     <Fit className="coach">
-    <section data-cls={move.cls} data-tip={tip || undefined} aria-live="polite">
+    <section data-cls={grade} data-tip={tip || undefined} aria-live="polite">
       <p className="coach-move">
         <strong>
           {Math.floor(move.ply / 2) + 1}
           {move.color === 'w' ? '.' : '...'} {move.san}
         </strong>
         <span>
-          {CLASS_LABEL[move.cls]}
+          {GRADE[grade].name}
           {mine ? '' : ` by ${rival.name}`}
         </span>
       </p>
-      <h1 className="display">{story?.title ?? quiet(move.cls)}</h1>
+      <h1 className="display">{story?.title ?? QUIET[grade]}</h1>
       <p className="say">
-        {story?.body ??
-          (move.cls === 'good' && move.bestLine[0] && move.bestLine[0] !== move.san
-            ? `Fine. The engine’s first choice was ${move.bestLine[0]}, but there’s little in it.`
-            : move.cls === 'book'
-              ? `Still in known territory${analysis.bookName ? `: ${analysis.bookName}` : ''}.`
-              : move.cls === 'forced'
-                ? 'The only legal move.'
-                : `${who === 'You' ? 'You' : who} found the engine’s choice.`)}
+        {story?.body ?? praise(move, grade, who, analysis)}
       </p>
       {rushed && <p className="rushed">You played this in {move.spent!.toFixed(0)} seconds with plenty of time left.</p>}
       {story && mine && <p className="habit slab">{story.habit}</p>}
@@ -502,7 +554,40 @@ function Coach({
     </Fit>
   )
 }
-const quiet = (cls: MoveClass) => ({ best: 'Spot on', good: 'Good move', book: 'By the book', forced: 'No choice' })[cls as string] ?? ''
+const QUIET: Partial<Record<Grade, string>> = {
+  brilliant: 'Brilliant',
+  great: 'Great find',
+  tricky: 'Tricky',
+  best: 'Spot on',
+  excellent: 'Excellent',
+  good: 'Good move',
+  book: 'By the book',
+  forced: 'No choice',
+}
+
+/** What to say about a move that didn't cost much. */
+function praise(move: MoveReview, grade: Grade, who: string, { bookName, others }: Analysis): string {
+  const best = move.bestLine[0]
+  const gap = move.before - (others?.[move.ply] ?? move.before)
+  switch (grade) {
+    case 'brilliant':
+      return `${who} offered a piece, and it works. It’s the best move on the board.`
+    case 'great':
+      return `The only good move. The next best one would have cost ${gap.toFixed(0)} points of win chance.`
+    case 'tricky':
+      return `The engine’s first choice was ${best}, but this sets a problem that’s hard to answer.`
+    case 'book':
+      return `Still in known territory${bookName ? `: ${bookName}` : ''}.`
+    case 'forced':
+      return 'The only legal move.'
+    case 'excellent':
+      return best ? `Just about as good as the engine’s first choice, ${best}.` : 'As good as anything here.'
+    case 'good':
+      return best ? `Fine. The engine’s first choice was ${best}, but there’s little in it.` : 'Fine.'
+    default:
+      return `${who} found the engine’s choice.`
+  }
+}
 
 function DetourCard({ detour, before, onBack }: { detour: Detour; before: number; onBack: () => void }) {
   const change = detour.chance === undefined ? null : detour.chance - before
@@ -532,7 +617,7 @@ function DetourCard({ detour, before, onBack }: { detour: Detour; before: number
   )
 }
 
-function MoveList({ moves, ply, onSeek }: { moves: MoveReview[]; ply: number; onSeek: (ply: number) => void }) {
+function MoveList({ moves, grades, ply, onSeek }: { moves: MoveReview[]; grades: Grade[]; ply: number; onSeek: (ply: number) => void }) {
   const list = useRef<HTMLOListElement>(null)
   useEffect(() => {
     const el = list.current?.querySelector<HTMLElement>('[aria-current]')
@@ -549,13 +634,13 @@ function MoveList({ moves, ply, onSeek }: { moves: MoveReview[]; ply: number; on
             <button
               key={m.ply}
               type="button"
-              data-cls={m.cls}
+              data-grade={grades[m.ply]}
               aria-current={m.ply + 1 === ply || undefined}
-              aria-label={`${m.san}, ${CLASS_LABEL[m.cls]}`}
+              aria-label={`${m.san}, ${GRADE[grades[m.ply]].name}`}
               onClick={() => onSeek(m.ply + 1)}
             >
               {m.san}
-              {CLASS_MARK[m.cls] && <b>{CLASS_MARK[m.cls]}</b>}
+              {GRADE[grades[m.ply]].mark && <b>{GRADE[grades[m.ply]].mark}</b>}
             </button>
           ))}
         </li>

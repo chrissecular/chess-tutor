@@ -4,6 +4,7 @@ import { loadBook } from './lib/book'
 import { ChessComError, fetchArchives, fetchMonth, fetchProfile, type Profile } from './lib/chesscom'
 import * as db from './lib/db'
 import { EnginePool, workerTransport } from './lib/engine'
+import { lookForOthers } from './lib/grade'
 import { checkOrder, dayOf, finishedWeeks, logRange, SAMPLE, type Progress } from './lib/progress'
 import { ALL_TIME, monthInRange, within, type DateRange } from './lib/range'
 import { setSoundEnabled } from './lib/sound'
@@ -58,6 +59,8 @@ interface State {
   stopScan(): void
   /** Checks one game right now, ahead of any running scan. */
   analyseNow(id: string, onProgress: (p: number) => void, signal: AbortSignal): Promise<Analysis>
+  /** Finds out which of a checked game's best moves were brilliant or great. Saved, so it only happens once. */
+  gradeNow(id: string, signal: AbortSignal): Promise<void>
   retryEngine(): void
   toggleSound(): void
 }
@@ -86,6 +89,8 @@ const enginePool = () => (pool ??= new EnginePool(cores(), workerTransport, engi
 let session = new AbortController()
 let scanning: AbortController | undefined
 let scanDone: Promise<void> = Promise.resolve()
+/** How many games the running scan still means to check. */
+let scanLeft = 0
 let loadedAt = 0
 
 const newestFirst = (games: Game[]) => games.toSorted((a, b) => b.end - a.end)
@@ -159,11 +164,13 @@ export const useStore = create<State>()((set, get) => {
 
   const scanGames = async (count: number) => {
     const abort = (scanning = new AbortController())
+    scanLeft = count
     set({ scan: { running: true, done: 0, total: 0, current: 0 } })
     const failed = new Set<string>()
     try {
       const book = await loadBook()
       for (let done = 0; done < count; done++) {
+        scanLeft = count - done
         const { analyses } = get()
         const waiting = order().all.filter((g) => !analyses.has(g.id) && !failed.has(g.id))
         const game = waiting[0]
@@ -188,6 +195,18 @@ export const useStore = create<State>()((set, get) => {
       if (!abort.signal.aborted) set({ error: message(error) })
     } finally {
       if (scanning === abort) set({ scan: { running: false, done: 0, total: 0, current: 0 } })
+    }
+  }
+
+  /** Runs something ahead of the background check, which picks up again afterwards. */
+  const first = async <T>(run: () => Promise<T>): Promise<T> => {
+    const left = get().scan.running ? scanLeft : 0
+    scanning?.abort()
+    try {
+      return await run()
+    } finally {
+      // It may still be stopping.
+      if (left) void scanDone.then(() => get().startScan(left))
     }
   }
 
@@ -313,15 +332,18 @@ export const useStore = create<State>()((set, get) => {
       if (ready) return ready
       const game = get().library.find((g) => g.id === id)
       if (!game) throw new Error('That game is not loaded.')
-      const resume = get().scan.running ? get().scan.total - get().scan.done : 0
-      scanning?.abort()
-      try {
-        const analysis = await analyseGame(game, enginePool(), await loadBook(), { signal, onProgress })
+      return first(async () => {
+        const checked = await analyseGame(game, enginePool(), await loadBook(), { signal, onProgress: (p) => onProgress(p * 0.9) })
+        const analysis = { ...checked, others: await lookForOthers(checked, enginePool(), signal) }
         await addAnalysis(analysis)
         return analysis
-      } finally {
-        if (resume) void get().startScan(resume)
-      }
+      })
+    },
+
+    async gradeNow(id, signal) {
+      const analysis = get().analyses.get(id)
+      if (!analysis || analysis.others) return
+      await first(async () => addAnalysis({ ...analysis, others: await lookForOthers(analysis, enginePool(), signal) }))
     },
 
     retryEngine() {

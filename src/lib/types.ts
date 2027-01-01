@@ -106,4 +106,6 @@ export interface Analysis {
   /** Name of the last book position reached, and the ply where the game left book. */
   bookName: string | null
   bookPly: number
+  /** Win chance with the best move other than the one played, where that matters. Missing until the game's stats are opened. */
+  others?: (number | null)[]
 }

@@ -5,16 +5,6 @@ import { reason, type Idea } from './why'
 
 export { PIECE_NAME }
 
-export const CLASS_LABEL: Record<MoveClass, string> = {
-  book: 'Book move',
-  best: 'Best move',
-  good: 'Good move',
-  forced: 'Only move',
-  inaccuracy: 'Inaccuracy',
-  mistake: 'Mistake',
-  blunder: 'Blunder',
-}
-
 export const CLASS_MARK: Record<MoveClass, string> = {
   book: '',
   best: '',

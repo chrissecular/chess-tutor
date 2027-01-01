@@ -43,6 +43,10 @@
   & .meta { color: var(--paper-3); font-size: 1rem; }
 }
 .coach [data-cls='blunder'] h1 { color: var(--blunder); }
+.coach [data-cls='brilliant'] h1 { color: var(--brilliant); }
+.coach [data-cls='great'] h1 { color: var(--great); }
+.coach [data-cls='tricky'] h1 { color: var(--tricky); }
+.coach [data-cls='miss'] h1 { color: var(--miss); }
 .coach [data-cls='mistake'] h1 { color: var(--mistake); }
 .coach [data-cls='inaccuracy'] h1 { color: var(--inaccuracy); }
 .coach .coach-move { display: flex; gap: 0.7em; font-size: 1rem; & strong { font-weight: 750; } & span { color: var(--paper-3); } }
@@ -133,9 +137,8 @@
   & button:hover { background: var(--ink-3); }
   & button:focus-visible { outline-offset: -3px; }
   & [aria-current] { background: var(--yellow) !important; color: var(--ink); }
-  & b { font-weight: 850; padding: 0 7px; color: var(--ink); background: var(--inaccuracy); line-height: 1.4; }
-  & [data-cls='mistake'] b { background: var(--mistake); }
-  & [data-cls='blunder'] b { background: var(--blunder); color: var(--paper); }
+  & b { font-weight: 850; padding: 0 7px; color: var(--ink); background: var(--grade); line-height: 1.4; }
+  & [data-grade='blunder'] b { color: var(--paper); }
 }
 
 /* Face-off */

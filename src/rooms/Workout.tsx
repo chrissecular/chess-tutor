@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { Arrow, BoardHandle, BoardMove, Tone } from '../components/board/Board'
 import { Fit, type SlamMessage } from '../components/ui'
-import { CLASS_LABEL, PIECE_NAME } from '../lib/explain'
+import { PIECE_NAME } from '../lib/explain'
 import { judge, lesson } from '../lib/judge'
 import { sound } from '../lib/sound'
 import { parseUci } from '../lib/tactics'
@@ -147,7 +147,7 @@ export function useWorkout(
 
 export type Workout = ReturnType<typeof useWorkout>
 
-export function WorkoutCard({ workout, onContinue, onStay, atEnd }: { workout: Workout; onContinue: () => void; onStay: () => void; atEnd: boolean }) {
+export function WorkoutCard({ workout, label, onContinue, onStay, atEnd }: { workout: Workout; label: string; onContinue: () => void; onStay: () => void; atEnd: boolean }) {
   const [tip, setTip] = useState(false)
   const { state } = workout
   if (!state) return null
@@ -166,7 +166,7 @@ export function WorkoutCard({ workout, onContinue, onStay, atEnd }: { workout: W
             {Math.floor(move.ply / 2) + 1}
             {move.color === 'w' ? '.' : '...'} {move.san}
           </strong>
-          <span>{CLASS_LABEL[move.cls]}</span>
+          <span>{label}</span>
         </p>
         {settled ? (
           <>
