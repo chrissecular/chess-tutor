@@ -1,12 +1,13 @@
 import { openDB, type DBSchema } from 'idb'
 import { ANALYSIS_VERSION } from './analyse'
+import { monthIsFinal } from './chesscom'
 import type { Analysis, Game } from './types'
 
 interface Schema extends DBSchema {
   games: { key: [string, string]; value: Game; indexes: { user: string } }
   analyses: { key: [string, string]; value: Analysis; indexes: { user: string } }
   /** Monthly archives that can no longer change, so they never need fetching again. */
-  months: { key: [string, string]; value: { user: string; url: string } }
+  months: { key: [string, string]; value: { user: string; url: string; at?: number } }
 }
 
 const db = () =>
@@ -32,14 +33,15 @@ export async function saveAnalysis(analysis: Analysis) {
   await (await open()).put('analyses', analysis)
 }
 export async function monthIsSaved(user: string, url: string) {
-  return !!(await (await open()).getKey('months', [user, url]))
+  const saved = await (await open()).get('months', [user, url])
+  return !!saved && monthIsFinal(url, saved.at)
 }
-/** `closed` months are over, so they are remembered as fully fetched. */
-export async function saveMonth(user: string, url: string, games: Game[], closed: boolean) {
+/** `at` is when the month was fetched. One that was already over is remembered, and not fetched again. */
+export async function saveMonth(user: string, url: string, games: Game[], at: number) {
   const tx = (await open()).transaction(['games', 'months'], 'readwrite')
   await Promise.all([
     ...games.map((g) => tx.objectStore('games').put(g)),
-    closed ? tx.objectStore('months').put({ user, url }) : undefined,
+    monthIsFinal(url, at) ? tx.objectStore('months').put({ user, url, at }) : undefined,
     tx.done,
   ])
 }
